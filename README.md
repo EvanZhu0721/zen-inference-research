@@ -19,10 +19,10 @@ The question grew out of work on [Zen](https://github.com/EvanZhu0721/zen), an i
 
 | | Paper | Question | Reproduce |
 |---|---|---|---|
-| 1 | [The Acuity of Exact Generation](preprints/01-acuity/the-acuity-of-exact-generation.pdf) | How often must a sampler look at its input? What can it do with a fixed budget? | [Source and checks](preprints/01-acuity/) |
-| 2 | [The Calculus of Exact Generation](preprints/02-calculus/the-calculus-of-exact-generation.pdf) | How much work can a sampler save by remembering an earlier result? | [Source and checks](preprints/02-calculus/) |
-| 3 | [Critical Exponents in Generation and Batched Bandits](preprints/03-bandits/critical-exponents-in-generation-and-batched-bandits.pdf) | Why do the same powers appear in sampling and in decisions made in batches? | [Source and checks](preprints/03-bandits/) |
-| 4 | [A Representation Theorem for Sequential Information Costs](preprints/04-economics/a-representation-theorem-for-sequential-information-costs.pdf) | Which prices prevent a buyer from saving money by buying information in stages? | [Source and checks](preprints/04-economics/) |
+| 1 | [The Acuity of Exact Generation](preprints/01-acuity/the-acuity-of-exact-generation.pdf)<br>[10.5281/zenodo.25892683](https://doi.org/10.5281/zenodo.25892683) | How often must a sampler look at its input? What can it do with a fixed budget? | [Source and checks](preprints/01-acuity/) |
+| 2 | [The Calculus of Exact Generation](preprints/02-calculus/the-calculus-of-exact-generation.pdf)<br>[10.5281/zenodo.25892689](https://doi.org/10.5281/zenodo.25892689) | How much work can a sampler save by remembering an earlier result? | [Source and checks](preprints/02-calculus/) |
+| 3 | [Critical Exponents in Generation and Batched Bandits](preprints/03-bandits/critical-exponents-in-generation-and-batched-bandits.pdf)<br>[10.5281/zenodo.25892692](https://doi.org/10.5281/zenodo.25892692) | Why do the same powers appear in sampling and in decisions made in batches? | [Source and checks](preprints/03-bandits/) |
+| 4 | [A Representation Theorem for Sequential Information Costs](preprints/04-economics/a-representation-theorem-for-sequential-information-costs.pdf)<br>[10.5281/zenodo.25892694](https://doi.org/10.5281/zenodo.25892694) | Which prices prevent a buyer from saving money by buying information in stages? | [Source and checks](preprints/04-economics/) |
 
 [How the four papers fit together](preprints/README.md) · [Earlier economics manuscript](open/README.md)
 
