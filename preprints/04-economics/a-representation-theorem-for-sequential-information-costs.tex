@@ -1,0 +1,217 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[hmargin=26mm,vmargin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks,pdftitle={A Representation Theorem for Sequential Information Costs},pdfauthor={Yifan Zhu}]{hyperref}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\theoremstyle{definition}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}
+\newtheorem{prop}{Proposition}
+\title{A Representation Theorem for\\Sequential Information Costs}
+\author{Yifan Zhu\thanks{Preprint. AI systems assisted with derivations, checking and parts of the writing.}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+A decision maker can buy a signal outright or acquire it in stages. Which prices rule out savings from sequential acquisition? For bounded experiments on a finite state space, every sequential learning-proof cost is the pointwise maximum of a convex family of uniformly posterior-separable costs. The same family works at every full-support prior. For each experiment, a member of the family prices it exactly. This proves the conjecture in the June 2021 draft of Bloedel and Zhong. We use the representation to bound prices across priors. In a binary model, knowing the price of every experiment at one prior leaves a sharp interval of possible prices at another. The ratio of its endpoints can be arbitrarily large.
+\end{abstract}
+
+\section{Introduction}
+
+Suppose a seller charges the variance of the posterior belief for every experiment offered to a buyer whose prior is $1/2$. A second buyer begins at $9/16$. What can the seller charge for a signal that moves this buyer's belief to $17/32$ or $19/32$ with equal probability? If buying in stages and discarding information can never save money, the exact range is $[1/1024,1/256]$. Every price in this interval is consistent with the entire first buyer's price schedule.
+
+The restriction comes from a comparison across priors. A buyer can first acquire a signal that induces another buyer's prior and then purchase that buyer's experiment. Bloedel and Zhong~\cite[p.~22, n.~34]{bz21} conjectured that the absence of profitable sequential purchases is equivalent to a representation by a common family of convex functions of beliefs. For a given experiment, we construct one function whose expected gain equals the quoted price and whose gain on every other experiment, at any full-support prior, is bounded by its price. The maximizing function may vary with the experiment.
+
+\paragraph{From sampling to information prices.}
+A sampler facing a hidden row of a probability table pays to inspect the row through queries. The required draw is itself a signal about the row. Each convex function whose expected gain per query is at most the query price gives a lower bound on the cost of sampling. In the finite query model the best such bound is exact at a full-support prior~\cite[Section~3]{acuity}. Here prices can depend on beliefs, and a single comparison must hold across priors. We construct it by reusing an auxiliary distribution of signals.
+
+\paragraph{Relation to the companion paper.}
+Theorem~\ref{th:slp} gives the same representation as Theorem~3 of \emph{The Calculus of Exact Generation}~\cite{calc}. There it follows from a conversion theorem for arbitrary private initial signals, using Roth's separation theorem for ordered cones~\cite{roth}. This note gives a direct proof by algebraic Hahn--Banach separation and uses it to derive the sharp interval in Proposition~\ref{pr:range}. Both papers use the boundary example in Section~\ref{sec:boundary}.
+
+\section{Experiments and prices}
+
+Let $D$ be the relative interior of the probability simplex on a nonempty finite state set. Write $\mathcal{P}$ for the Borel probability laws supported on compact subsets of $D$. Different laws may use different compact sets. Write
+\[
+  p_\mu = \int q \, d \mu(q), \quad j_\mu = \mu - \delta_{p_\mu}, \quad
+ J_F (\mu) = \int F \, d \mu - F(p_\mu).
+\]
+
+At a full-support prior the bounded experiments of Bloedel and Zhong~\cite[Section~2.1]{bz21} have pairwise likelihood ratios bounded above and away from zero. Their posterior laws belong to $\mathcal P$. Conversely, for prior $p_\mu$ the signal kernel $q_i\,d\mu(q)/(p_\mu)_i$ in state $i$ realizes $\mu$ and has bounded likelihood ratios. For signals on Polish spaces, a regular conditional distribution given the posterior recovers the original signal independently of the state.
+
+A cost $C:\mathcal P\to[0,\infty)$ is finite and vanishes on point masses. Call it \emph{sequential learning-proof} (SLP) if every two-stage plan delivering a Blackwell refinement of a target costs at least the direct price of that target. The plan pays for its first signal and then pays the expected cost of the continuation at the induced beliefs. A refinement allows the buyer to obtain the target by randomized processing. Distinct first-stage labels may induce the same posterior and lead to different purchases.
+
+We use the two-stage inequalities for measurable plans with finitely many distinct nontrivial continuation laws. These inequalities follow from the original SLP condition~\cite[Definition~1]{bz21}. The proof applies to finite-valued price schedules with arbitrary dependence on the prior, including the continuous schedules in the original formulation. A uniformly posterior-separable (UPS) cost is $J_F$ for a finite convex $F:D\to\mathbb R$~\cite[Definition~7]{bz21}.
+
+\begin{thm}[Common supporting prices]\label{th:slp}
+Let $\mathcal F_C$ be the set of finite convex functions $F$ on $D$ satisfying $J_F(\nu)\le C(\nu)$ for every $\nu\in\mathcal P$. The cost $C$ is SLP for the indicated plans if and only if
+\begin{equation}\label{eq:representation}
+ C(\mu)=\max_{F\in\mathcal F_C}J_F(\mu)\qquad(\mu\in\mathcal P).
+\end{equation}
+The family $\{J_F:F\in\mathcal F_C\}$ is convex.
+\end{thm}
+
+The reverse implication follows by iterated expectation. The gains of a fixed $F$ over both stages add to the gain from the joint signal. Garbling can only reduce this gain by Jensen's inequality. Each stage costs at least its gain, so maximizing at the target proves the two-stage inequality. The argument extends to measurable continuations whenever the expectations exist. Convexity of the family follows from linearity in $F$.
+
+In their revised framework, Bloedel and Zhong~\cite[Corollary~1 and Lemma~A.3]{bz25} give an envelope over SLP minorants and analyze posterior-separable costs. Equation~\eqref{eq:representation} gives UPS minorants for the entire SLP class on the bounded-experiment domain.
+
+\section{The price of a change in beliefs}
+
+Let $K$ be the cone of finite positive Borel measures of compact support in $D$, including zero. Extend the cost homogeneously by $H(0)=0$ and
+\[
+  H(A)= |A| C\left(\frac{A}{|A|}\right), \quad |A|= A(D) > 0.
+\]
+Let $V$ be the real vector space of compactly supported finite signed measures on $D$ with mass and first moment zero. For $v \in V$ call a number $c \ge 0$ an admissible bound if there are $A,B \in K$ with $B-A=v$ and
+\[
+  H(Z+B) \le H(Z+A)+c \quad \text{for every } Z \in K.
+\]
+The freedom to choose the same background $Z$ on each side is essential. The prior is always the barycenter of the normalized total measure on either side.
+
+\textbf{Splitting.} The move $\delta_{p_\mu} \to \mu$ has admissible bound $C(\mu)$. Indeed, normalize $Z+\delta_{p_\mu}$ by $L=|Z|+1$. Label its two components separately. Even at a shared posterior the labels are legitimate. For the labeled law $M(d i,d q)$, use conditional signal law $\frac{q_j M(d i,d q)}{p_j}$ in state $j$, with $p$ the total mean. Forgetting the label preserves the posterior and hence the cost. On the distinguished label run the experiment for $\mu$, doing nothing elsewhere. The final law is $(Z+\mu)/L$ and the expected continuation cost is $C(\mu)/L$. Apply the two-step inequality and multiply by $L$.
+
+\textbf{Disposal.} If $Q \sim \lambda$ and $R \sim \kappa$ are coupled with $\mathbb{E}[Q \mid R]=R$, then $\lambda \to \kappa$ has bound zero. On the distinguished label, draw $R$ conditionally on $Q$ using the coupling. Bayes' rule gives posterior $R$. This is a garbling of the first signal and the second experiment can be trivial. In particular $-j_\mu$ has bound zero. Both comparisons use bounded experiments. The finite collection of compact supports in each comparison stays away from all faces.
+
+\begin{lem}[Cancellation at the purchase prior]\label{lem:cancel}
+Every admissible bound $c$ for $j_\mu$ satisfies $C(\mu)\le c$.
+\end{lem}
+
+\begin{proof}
+Write $p=p_\mu$. We first show that adding an uninformative component at $p$ preserves the total bill.
+\[
+ H(a\mu+b\delta_p)=aC(\mu)\qquad(a,b\ge0).
+\]
+For positive total mass, toss a coin and purchase $\mu$ on the branch of weight $a/(a+b)$. This gives the upper bound after rescaling. Conversely, start with the labeled mixture and buy $\mu$ on the branch of weight $b/(a+b)$. The two-stage inequality gives
+\[
+ (a+b)C(\mu)\le H(a\mu+b\delta_p)+bC(\mu).
+\]
+At zero mass the identity follows from $H(0)=0$.
+
+Choose witnesses $A,B$ for $c$. We may arrange that $A$ has mean $p$. If $A$ has mass $h$ and first moment $u$, add to each witness a mass $r$ at $p+(hp-u)/r$. For sufficiently large $r$ this point is in $D$, and the added mass is part of the common background.
+
+Since $B+\delta_p=A+\mu$, one comparison replaces a copy of $\delta_p$ by $\mu$ and restores $A$. For $k=0,\ldots,n-1$ use background $(n-k-1)\delta_p+k\mu$ to obtain
+\[
+ H(A+(n-k-1)\delta_p+(k+1)\mu)
+ \le H(A+(n-k)\delta_p+k\mu)+c.
+\]
+Sum these inequalities. On the left we can pool $A$ to its mean for free. Applying the mixture identity at both ends gives
+\[
+ n C(\mu)\le H(A+n\mu)\le H(A+n\delta_p)+nc=H(A)+nc.
+\]
+Divide by $n$ and let $n$ tend to infinity.
+\end{proof}
+
+The reuse of a common reserve parallels the cancellation argument of Lieb and Yngvason~\cite[Theorem~2.1]{ly}. Here the mixture identity at the purchase prior controls the remaining cost of the reserve. Each comparison uses a finite two-stage plan.
+
+\section{Supporting prices and the integral representation}
+
+Set $P(v)$ equal to the infimum of the admissible bounds for $v$. Bounds add. Given witnesses $A_i,B_i$ for two moves, use background $Z+A_2$ for the first and $Z+B_1$ for the second. The resulting witnesses are $A_1+A_2,B_1+B_2$. Bounds also scale by every $t>0$, by applying the unscaled comparison at $Z/t$ and multiplying by $t$.
+
+The function $P$ is finite. If $v\ne 0$, its Jordan parts have the same positive mass $h$ and the same first moment. Normalizing them gives laws $\mu,\nu$ of the same mean. Thus $v=h(j_\mu-j_\nu)$ has bound $h C(\mu)$ by splitting and disposal. Zero has bound zero. Taking infima and using inverse scaling proves sublinearity. Splitting, disposal and Lemma~\ref{lem:cancel} now give
+\[
+  P(j_\mu)=C(\mu), \quad P(-j_\mu)=0.
+\]
+
+Fix a target $\tau$. On the line spanned by $j_\tau$, take the linear functional $t j_\tau \mapsto t P(j_\tau)$. It is dominated by $P$ even on the negative ray because $P\ge0$. For $j_\tau=0$ take zero. Algebraic Hahn--Banach yields $\ell: V \to \mathbb{R}$ linear with $\ell\le P$ and $\ell(j_\tau)=C(\tau)$.
+
+Choose an affine basis $z_1,\dots,z_d$ in $D$ and its affine coordinate functions $\beta_i$. For finite signed $\rho$ of compact support in $D$ define
+\[
+  L(\rho)=\ell\left(\rho - \sum_i \left(\int \beta_i \, d \rho\right) \delta_{z_i}\right), \quad F(q)=L(\delta_q).
+\]
+The argument of $\ell$ belongs to $V$, and $L$ extends $\ell$. Every free disposal above satisfies $L(\kappa)\le L(\lambda)$. Applying this to a two-point law and its mean shows that $F$ is convex. It is real-valued and convex, hence continuous on the relatively open simplex. Linearity gives $L(\mu)=\int F \, d \mu$ for finitely supported laws.
+
+\begin{lem}[Integration]\label{lem:grid}
+For every $\mu\in\mathcal P$, the extension satisfies $L(\mu)=\int F\,d\mu$.
+\end{lem}
+
+\begin{proof}
+In affine Euclidean coordinates use a half-open grid of cubes of diameter at most $\varepsilon$. Only finitely many meet the support. For all sufficiently fine grids their closures lie in one fixed compact subset of $D$. For $Q \sim \mu$, let $R$ be the conditional mean in its cell. Also, given $Q$, round its coordinates independently to the endpoints of that cell with probabilities preserving their means. The resulting vertex $U$ satisfies
+\[
+  \mathbb{E}[Q \mid R]=R, \quad \mathbb{E}[U \mid Q]=Q, \quad
+ \|R-Q\|, \|U-Q\|\le\varepsilon.
+\]
+Both outer laws have finite support. Disposal gives
+\[
+  \mathbb{E} F(R) \le L(\mu) \le \mathbb{E} F(U).
+\]
+Uniform continuity on the fixed compact set proves the assertion. The upper inequality uses the conditional law of $Q$ given $U$ for disposal.
+\end{proof}
+
+\begin{proof}[Proof of the forward implication of Theorem~\ref{th:slp}]
+By Lemma~\ref{lem:grid}, $J_F(\mu)=\ell(j_\mu)\le C(\mu)$, with equality at the chosen target $\tau$. Thus $F\in\mathcal F_C$ attains the maximum there. Each $J_F$ is nonnegative by convexity, vanishes on point masses and is weakly continuous on laws carried by any common compact subset of $D$, even when the mean varies.
+\end{proof}
+
+\section{Pricing an experiment at a new prior}\label{sec:application}
+
+Suppose the state is binary and $x\in(0,1)$ denotes the posterior probability of state one. At $p=1/2$ we observe the price of every compactly supported posterior law with that mean. A compatible schedule agrees with these observations and is SLP at every interior prior.
+
+\begin{prop}[Sharp price interval]\label{pr:range}
+Suppose $C(\mu)=\operatorname{Var}_\mu(x)$ for every $\mu$ of mean $p$. Let $0<b\le a<1/4$, put $q=p+a$, and write
+\[
+ \nu=\tfrac12\delta_{q-b}+\tfrac12\delta_{q+b}.
+\]
+As $C$ ranges over compatible schedules, the attainable values of $C(\nu)$ form exactly the interval $[b^2,2ab]$.
+\end{prop}
+
+\begin{proof}
+First split $p$ into $p-a$ and $q$ with equal probabilities. Then buy $\nu$ at $q$ only. The first experiment costs $a^2$ and the final posterior law has variance $a^2+b^2/2$ at $p$. Sequential learning-proofness gives
+\[
+ a^2+b^2/2\le a^2+C(\nu)/2.
+\]
+The variance schedule $J_{x^2}$ attains the lower bound.
+
+For the upper bound, take a supporting function for $\nu$ from Theorem~\ref{th:slp}. In coordinates $t=x-p$, subtract a supporting line at zero to obtain a convex function $f$ with $f(0)=0$ and $f\ge0$. The subtraction preserves each Jensen gain. The observed prices at $p$ bound the gain on the mean-zero law supported at $t,-s$ for $0<t,s<1/2$. Thus
+\[
+ \frac{s f(t)+t f(-s)}{t+s}\le st,\qquad f(t)\le t(t+s).
+\]
+Letting $s\downarrow0$ gives $f(t)\le t^2$. Interpolate $a-b$ between $0$ and $a$, and $a+b$ between $a$ and $2a$. Convexity gives
+\[
+ C(\nu)=\frac{f(a-b)+f(a+b)}2-f(a)
+ \le \frac{b}{2a}f(2a)-\frac ba f(a)\le 2ab.
+\]
+
+For attainment define $F_*(x)=4a(x-p-a)_+$. Since $F_*(x)\le(x-p)^2$ with equality at $p$, the schedule $\max\{J_{x^2},J_{F_*}\}$ agrees with the variance schedule at $p$. It is SLP by the two-stage inequality for each potential and charges $2ab$ for $\nu$. Convex combinations of the two schedules realize all intermediate prices.
+\end{proof}
+
+Taking $a=1/16$ and $b=1/32$ gives the opening example. The lower endpoint is forced by the cost of reaching the second prior and buying the signal there. The upper endpoint follows from a potential that supports the second buyer's price while respecting the first buyer's entire menu. With $a$ fixed, the ratio $2a/b$ grows without bound as $b$ decreases, even as both endpoint prices tend to zero.
+
+\section{The role of full support}\label{sec:boundary}
+
+The possibility of balancing the reserve in Lemma~\ref{lem:cancel} depends on an interior prior. Extending the two-stage condition to all faces of the closed simplex gives a different conclusion. On the three-state simplex define
+\[
+ C(\mu)=\mathbf{1}_{\{(p_\mu)_3=0\}}\operatorname{Var}_\mu(q_1).
+\]
+On the indicated face all posteriors stay there, and total variance gives the two-stage inequality. At every other prior the direct price vanishes. Hence this schedule is SLP. Any globally dominated UPS cost has zero Jensen gain for full revelation at the uniform prior. Its potential is finite at every vertex under the convention in \cite[Definition~5]{bz25}. Subtracting the affine interpolant of the vertex values leaves a nonpositive convex function that vanishes at an interior point. It vanishes everywhere, since that point is a strict mixture of any other point and a suitable third point. Yet $C((\delta_{e_1}+\delta_{e_2})/2)=1/4$. Thus no such family represents the schedule simultaneously on all faces.
+
+\clearpage
+\paragraph{Version and supplementary material.}
+This revision of the \href{https://github.com/EvanZhu0721/a-mathematical-theory-of-generation/blob/94c1fd406c7e444dbd87a52d5898baf76deba6fc/open/sequential-information-costs/supports.pdf}{earlier working paper} adds the price interval derived during the project's internal review. The accompanying Lean files verify abstract steps of the cancellation, separation and integral arguments and inequalities for the boundary example. The signal constructions, approximation hypotheses and proof of Proposition~\ref{pr:range} are given in the text.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{bz21}
+A.~W.~Bloedel and W.~Zhong.
+\href{https://gtcenter.org/wp-content/uploads/2022/03/Bloedel_Zhong_StonyBrook22.pdf}{The cost of optimally acquired information}.
+Working paper, 24 June 2021.
+
+\bibitem{bz25}
+A.~W.~Bloedel and W.~Zhong.
+The cost of optimally acquired information.
+\href{https://arxiv.org/abs/2511.05466v1}{arXiv:2511.05466v1} (2025).
+
+\bibitem{ly}
+E.~H.~Lieb and J.~Yngvason.
+\href{https://arxiv.org/abs/cond-mat/9708200v2}{The physics and mathematics of the second law of thermodynamics}.
+\emph{Physics Reports} \textbf{310} (1999), 1--96.
+
+\bibitem{roth}
+W.~Roth.
+\href{https://doi.org/10.1017/S1446788700001609}{Hahn--Banach type theorems for locally convex cones}.
+\emph{Journal of the Australian Mathematical Society, Series A} \textbf{68} (2000), 104--125.
+
+\bibitem{acuity}
+Y.~Zhu. \emph{The Acuity of Exact Generation}. Companion preprint.
+
+\bibitem{calc}
+Y.~Zhu. \emph{The Calculus of Exact Generation}. Companion preprint.
+\end{thebibliography}
+\end{document}

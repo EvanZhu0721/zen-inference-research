@@ -1,5 +1,9 @@
 # Open problems
 
+[Home](../README.md) · [Revised preprint](../preprints/04-economics/)
+
+This directory preserves the five-page working paper. The revised six-page note adds a sharp price interval for buyers with different prior beliefs.
+
 ## [A Representation Theorem for Sequential Information Costs](sequential-information-costs/supports.pdf)
 
 Yifan Zhu · Research manuscript · 2 January 2027

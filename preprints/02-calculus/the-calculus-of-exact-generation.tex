@@ -1,0 +1,872 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[hmargin=26mm,vmargin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks,pdftitle={The Calculus of Exact Generation},pdfauthor={Yifan Zhu}]{hyperref}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\theoremstyle{definition}
+\newtheorem{thm}{Theorem}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\title{The Calculus of Exact Generation}
+\author{Yifan Zhu\thanks{Preprint. AI systems assisted with derivations, checking and parts of the writing.}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+A sampler receives a private signal about a hidden state and pays for further observations. How much must it spend to produce a prescribed output distribution in each state? On a finite state space we allow free randomization and forgetting. Suppose every admissible experiment at the prior can be purchased in finitely many steps at finite cost. The infimum conversion cost equals the largest increase in the expected value of a convex function of the posterior. Each available observation bounds the increase by its price. This representation yields a common family of uniformly posterior-separable costs for sequential learning-proof prices on bounded experiments.
+
+For separating families of deterministic unit-cost queries on finite alphabets we characterize the channels that can be applied to both signals without ever increasing the cost. Every other channel can turn a unit-cost problem into one of arbitrarily high cost. We also characterize when the initial signals can be priced branch by branch. For a binary state with a unit-cost revealing query, the largest total cost along $k$ successive refinements between distinct finite posterior laws grows as $k^{1/3}$ when the masses at beliefs zero and one remain unchanged. Finally, we determine when a private sample from a finite family can be enlarged by one independent draw at vanishing probability of a paid lookup.
+\end{abstract}
+
+\section{What a private sample is worth}\label{sec:intro}
+
+During generation a program can revise a provisional answer until it sends the answer to its recipient. The distinction changes the cost of the next sample even when both programs hold exactly the same symbol.
+
+Let a query reveal a hidden bit at unit cost. We want two conditionally independent bits, each equal to the hidden bit with probability $2/3$. In the order $00,01,10,11$, the two required rows are
+\[
+  \tfrac19(4,2,2,1),\qquad \tfrac19(1,2,2,4).
+\]
+Their common part has mass $6/9$. Draw from this part with that probability. On the remaining runs read the hidden bit and repeat it twice. Every answer produced without reading must fit under both rows, so the cost $1/3$ is optimal. The first bit alone costs just as much.
+
+Suppose the program already has one correct bit. Table~\ref{tab:word} gives the minimum additional cost under three ways of retaining it. In the first case the program continues the construction above. The read flag tells it whether to repeat the first bit or draw from the conditional common part. In the last case each sent bit leaves both states possible. A fresh noisy bit costs $1/3$ at each prefix.
+\begin{table}[ht]
+\centering
+\begin{tabular}{lc}
+\hline
+Information available for the continuation & Additional cost\\
+\hline
+First bit and read flag from the joint procedure & $0$\\
+First bit alone, replaceable & $2/9$\\
+First bit alone, already sent & $1/3$\\
+\hline
+\end{tabular}
+\caption{Two noisy copies of one bit. Each cost is optimal for both hidden states.}
+\label{tab:word}
+\end{table}
+
+For a replaceable bit, copy it twice with probability $1/3$, give each mixed pair with probability $2/9$, and spend the remaining $2/9$ on reading and repeating the true bit. Conversely, write $k_0,k_1$ for the probabilities of returning $00$ for free conditional on the old bit. State one requires $k_0+2k_1\le1/3$. Hence in state zero the free contribution to $00$ is at most $2/9$ out of the required $4/9$. Symmetry gives the same lower bound in state one.
+
+\paragraph{The conversion problem.}
+An initial signal $S$ and a target $T$ specify two distributions for each hidden state. The sampler chooses how to couple the initial signal with its answer. The specification fixes the entire law of the answer, including dependence among its coordinates. A constant $S$ recovers the one-sample question studied in \cite{r1}. The example suggests a further question. Can one assign values to the information in $S$ and $T$ so that their difference measures the cost of finishing the task?
+
+Theorem~\ref{th:r1} prices the conversion by optimizing a \emph{single} convex function at both ends. The function assigns a value to each posterior belief. At every purchase its expected increase must fit within the quoted price. Section~\ref{sec:queries} specializes this formula to finite queries. Section~\ref{sec:slp} applies it to the conjecture of Bloedel and Zhong \cite[p.~22, n.~34]{r2} and asks how the bill changes when purchases are allowed at only a few distinct beliefs.
+
+Three questions follow. Which changes to both signals preserve the price bound? When can the sampler optimize separately for each initial letter? How expensive is it to optimize every stage of a conversion separately? Sections~\ref{sec:common}--\ref{sec:stages} answer these questions. Section~\ref{sec:samples} returns to the example with a long private sample. Sections~\ref{sec:cut} and~\ref{sec:scope} examine public commitments, access rights and the role of reachability.
+
+\paragraph{Related work.}
+The proof uses Roth's separation theorem for ordered cones \cite{r6}. The repeated use of a common auxiliary resource has a precedent in Fritz \cite{r7}. Here a finite replication argument preserves the exact target at every step. Approximation enters through the bills and through the integral representation of the supporting functional. Fixed-prior information duality \cite{r9}, convex net decision values \cite{r10} and potential representations of transfers \cite{r11} give related formulations under their respective hypotheses. The constant-signal case recovers the sampling problem of \cite{r1}.
+
+\section{The conversion theorem}\label{sec:conversion}
+
+\subsection{Laws, observations and costs}
+
+Write $\Delta$ for the simplex on a finite state set $X$. Use one of the following domains $D$ and classes of probability laws.
+
+\begin{itemize}
+\item On the closed simplex, use finite laws or all Borel laws.
+\item On its relative interior, use finite laws or Borel laws carried by compact subsets of the interior. Each law can have its own compact set.
+\end{itemize}
+
+Throughout, a choice of class is fixed. Let $K$ be the cone of finite positive measures in that class, including zero and arbitrary finite masses. Write $|A|$ for mass and $b(A)=\int q\,dA(q)$ for the vector of first moments. A unit law of mean $q$ describes the posteriors of an experiment at $q$. With positive prior $p$, a law $\mu$ of mean $p$ can be implemented by the signal kernel
+\[
+\Pr(dq\mid i)=q_i\,\mu(dq)/p_i .
+\]
+The posterior contains all the information in a standard Borel signal for this purpose. Conditional on the posterior, the old signal can be resampled independently of the state. This observation applies to both ends of a conversion. In particular the output label, including any randomization between labels with equal posterior, can be recovered exactly.
+
+An observation menu consists of triples $(q,\nu,c)$ with $\nu$ of mean $q$ and $0\le c<\infty$. A finite program uses the following operations, written in their physical direction.
+
+\begin{enumerate}
+\item \textbf{Buy.} Replace $\delta_q$ by $\nu$ at cost $c$.
+\item \textbf{Forget.} Replace $\lambda$ by $\kappa$ of the same positive mass for free if a coupling of their normalized laws has $Q\sim\lambda/|\lambda|$, $R\sim\kappa/|\kappa|$ and $\mathbb E[Q\mid R]=R$. The zero operation is free.
+\item \textbf{Select and concatenate.} Scale a step and its bill by the same nonnegative real, leave an arbitrary other measure unchanged, and compose finitely many steps. Costs add.
+\end{enumerate}
+
+Thus a step can act on a chosen part of an atom. More generally a submeasure is selected by a randomized tag with probability given by its Radon--Nikodym derivative. The conditional-mean coupling implements a garbling by a kernel given $Q$. These steps conserve mass and $b$. A menu is stationary in the sense that the current belief determines the available purchases on a selected part. If forgetting is used to determine the purchase prior, discarded information is unavailable on that part. Multiples of a law represent fractions of a lottery after normalizing by total mass.
+
+Fix $p\in\operatorname{ri}\Delta$ and two unit laws $E,T$ of mean $p$. Put $O=\delta_p$. Write $v(E,T)$ for the infimum bill from $E$ to $T$, with $+\infty$ for infeasibility. The access assumption at this particular $p$ is
+
+\noindent\textbf{(A)} Every unit law in the chosen class with mean $p$ is obtainable from $O$ at finite cost by a finite program.
+
+On the closed simplex it suffices to obtain the fully revealing law $\sum_i p_i\delta_{e_i}$, since all others are garblings. On the interior it suffices to obtain the laws of mean $p$ on the vertices of each simplex $\{q:q_i\ge\epsilon_j\}$ for one sequence $\epsilon_j\downarrow0$ below $\min_i p_i$. Every permitted support eventually fits inside one such simplex and barycentric rounding gives the required coupling. Both tests are also necessary.
+
+For a finite convex function $F$ on $D$ and a unit law $\nu$ of mean $q$ write
+\[
+J_F(\nu)=\int F\,d\nu-F(q),
+\qquad
+\mathcal F=\{F\text{ finite convex}: J_F(\nu)\le c\text{ for every menu triple}\}.
+\]
+We call the functions in $\mathcal F$ calibrated. Adding an affine function preserves all comparisons. On a closed simplex a finite convex function may jump on a face. It is Borel, bounded above by its vertex interpolation and bounded below by an affine support at an interior point. It is continuous in the relative interior of each face. On the open domain it is locally continuous and bounded on each permitted compact support.
+
+\subsection{Main result}
+
+\begin{thm}[Conversion of a private signal]\label{th:r1}
+Fix an interior prior $p$. For any two admissible probability laws $E,T$ with mean $p$, assumption \textup{(A)} implies
+\begin{equation}\label{eq:r1}
+v(E,T)=\max_{F\in\mathcal F}\left\{\int F\,dT-\int F\,dE\right\}.
+\end{equation}
+The same family works for all pairs at all positive priors satisfying (A). A maximizing $F$ can be chosen nonnegative with $F(p)=0$. The constraints use menu prices pointwise, allowing arbitrary schedules of finite nonnegative prices.
+\end{thm}
+
+\begin{proof}
+Every $F\in\mathcal F$ gives a lower bound by adding the purchase inequalities and applying conditional Jensen at each free step. For Jensen on a face, a law with its mean in that face is supported there. We prove the reverse inequality.
+
+\textbf{Step 1. Give one conversion a reverse price.} Let $v=v(E,T)<\infty$. Allow the extra step $T\to E$ with bill $-v$, also with scaling and background. Every finite loop from $mO$ to $mO$ in this enlarged system has nonnegative total bill.
+
+Indeed let $t$ be the total multiplier of the reverse steps and let $d$ be the bill for the ordinary steps. Start with an additional reserve $tE$. Skip each reverse step of size $u$ by taking $uE$ from the reserve and setting aside the $uT$ that would have been spent. This gives an ordinary program
+\[
+mO+tE\longrightarrow mO+tT\qquad\text{at cost }d.
+\]
+Run it $n$ times with the \emph{same} $mO$. From $(m+nt)E$, first forget $mE$ to $mO$. At the end buy $mT$ from the returned $mO$ at cost $mB$ for any fixed feasible bill $B$ from $O$ to $T$. Scaling down yields
+\[
+(m+nt)v\le nd+mB .
+\]
+If the total mass is zero the claim is trivial. Otherwise division by $n$ and passage to the limit give $d\ge tv$. Each program used in this argument is finite and exact. The limit is only a limit of bills.
+
+\textbf{Step 2. Apply Roth.} On the cone $K\times\mathbb R_+$ keep cash as a second coordinate. Write $x\preceq y$ if one can go from $y$ to $x$ by the enlarged operations, paying out of available cash, with free disposal of cash. For instance
+\[
+(\nu,0)\preceq(\delta_q,c),\qquad (E,v)\preceq(T,0).
+\]
+This is a reflexive transitive preorder compatible with addition and nonnegative scaling. Define
+\[
+P(A,a)=\begin{cases}a & A=mO,\ m\ge0,\\ +\infty &\text{otherwise},\end{cases}
+\qquad Q(A,a)=a .
+\]
+$P$ is sublinear with $0\cdot\infty=0$, and $Q$ is linear. If $x=(A,a)\preceq y=(mO,b)$, $A$ has mass $m$ and moment $mp$. Forgetting it back to $mO$ closes a loop. Step 1 gives $a\le b$. Thus $x\preceq y$ implies $Q(x)\le P(y)$ in all cases.
+
+Roth \cite[Theorem 2.1, p. 106]{r6} gives a monotone additive positively homogeneous functional $L$ with $Q\le L\le P$, initially allowing $+\infty$. In particular $L(A,a)=\ell(A)+a$ with $\ell\ge0$ and $\ell(O)=0$. Every law at $p$ has finite $\ell$ by (A). For arbitrary $A$ of mass $m$, add $r\delta_z$ where
+\[
+z=p+(mp-b(A))/r .
+\]
+For large $r$ this is interior, and the sum has mean $p$ after normalization. Positivity and additivity give finiteness on all $K$. The reverse step implies $\ell(T)\ge\ell(E)+v$. Each ordinary program implies the opposite inequality with its bill in place of $v$. Taking the infimum proves equality.
+
+\textbf{Step 3. Recover an integral.} Set $F(q)=\ell(\delta_q)$. Forgetting a two-point law to its mean proves convexity. Linearity gives $\ell(A)=\int F\,dA$ for finite laws. For a Borel probability $\mu$, take finite triangulations of mesh tending to zero on the closed simplex, or on a smaller closed simplex inside $D$ containing the given compact support. On the closed domain use triangulations respecting every face.
+
+Partition by cells and the relative interiors of the original faces, with measurable tie breaking. Replacing each positive-mass part by its conditional mean gives a finite lower law $\mu^-$. Rounding each point to the vertices of its cell with barycentric probabilities gives a finite upper law $\mu^+$. Thus
+\[
+\int F\,d\mu^-\le\ell(\mu)\le\int F\,d\mu^+ .
+\]
+Conditional means stay in the same relative face. For each fixed point the positive-weight rounding vertices lie in its minimal face and eventually in that face's relative interior. Both approximations converge pointwise in value, outside a null set for the first. Bounded convergence gives the claim. This step does not assume countable additivity of an algebraic supporting functional on measures. The purchase inequalities now give $F\in\mathcal F$, proving \eqref{eq:r1}.
+\end{proof}
+
+\textbf{Consequences.} The cost depends on the signed change $T-E$. In particular, for any law $B$ of the same mean and $0\le t\le1$,
+\begin{equation}\label{eq:r2}
+v(tE+(1-t)B,tT+(1-t)B)=t\,v(E,T).
+\end{equation}
+With $E=O$ this implies the usual dilution formula. The finite replication in Step 1 explains why the common background in \eqref{eq:r2} cancels. The equality for the infimum need not preserve existence of a minimizing program.
+
+\section{Finite queries and exact generation}\label{sec:queries}
+
+Take a finite separating family $\mathcal Q$ of deterministic partitions of $X$ with $|X|\ge2$. An observation $Q$ costs one unit at every belief. Both the initial channel $S$ and the required channel $P$ have finite alphabets. On input $x$ the sampler sees a draw from $S_x$, uses adaptive queries and independent randomization, and stops almost surely with output law $P_x$. Every row must be correct, even at zero prior weight. Write $\mu_p(P)$ for the posterior law and $I_F(p,P)=J_F(\mu_p(P))$. Let $C_p(S,P)$ and $G(S,P)$ denote the minimum prior-weighted and minimum worst-row expected query counts, respectively. For calibration put $D(F)=\max_{q,Q} I_F(q,Q)$ for continuous convex $F$, with $q$ ranging over the entire simplex.
+
+\begin{thm}[Exact generation with a private signal]\label{th:r2}
+For the finite query model above and a prior $p$ with full support,
+\begin{equation}\label{eq:r3}
+C_p(S,P)=\max_{F:D(F)\le1}\{I_F(p,P)-I_F(p,S)\},
+\end{equation}
+where continuous convex piecewise linear $F$ suffice. Moreover,
+\begin{equation}\label{eq:r4}
+G(S,P)=\sup_{F:D(F)\le1}\max_{p\in\Delta}\{I_F(p,P)-I_F(p,S)\}.
+\end{equation}
+The inner maximum uses the same prior on both channels. In posterior notation, $C_p(S,P)=v(\mu_p(S),\mu_p(P))$ for each strictly positive $p$.
+\end{thm}
+
+\begin{proof}
+Freeze the random tape and prune queries constant on the current possible rows. At each initial letter the remaining decision tree has depth at most $|X|-1$. Null tapes can be discarded by finiteness of the rows and initial alphabet. The joint output matrix and row costs of pruned policies form the convex hull of a finite collection of policies. Pruning preserves the law and can only save cost. A separating menu also gives finite identification.
+
+At positive $p$, each tree is a program on posterior masses, with the final label obtained by forgetting the rest of the history. A finite lottery of trees is a finite program. Conversely every finite program is a sampler by the tagging and resampling construction of Section~\ref{sec:conversion}. All rows have positive weight, so equality of the prescribed joint law implies rowwise correctness. This proves \eqref{eq:r3} for finite convex prices on the closed simplex using Theorem~\ref{th:r1}.
+
+To obtain regularity, retain one maximizing $F$. For each positive-probability target posterior $z_y$, choose an affine supporting function $g_y$ on its minimal face. Extend it to other vertices by a common sufficiently negative payoff. The extension need only satisfy $g_y(z)\le F(z)$ on the \emph{finite} set of posteriors reachable from the initial letters by ungarbled pruned queries, together with the target posteriors. This is possible because every such point outside the face gives positive mass to an outside vertex.
+
+Let $V(q)$ be the largest expected terminal payoff less reads at belief $q$, allowing any pruned decision tree choosing a terminal action $y$. Include all trees on the full row set, allowing arbitrary labels on impossible branches. Then $V$ is a maximum of finitely many affine functions. A query followed by separate optimal plans on its branches shows $D(V)\le1$, since constant tests can be pruned. At each initial posterior, applying the inequalities for $F$ down such a tree gives $V\le F$. At each target posterior immediate choice gives $V\ge F$. Thus the gain difference for $V$ is at least the optimum, and weak duality gives equality.
+
+For fixed $S,P$ the exact row-cost vectors of pruned lotteries form a nonempty compact convex polytope. Minimax gives $G=\max_p C_p$, and $C_p$ is continuous even at the boundary because exactness still covers every row. Take a supremum over positive priors in \eqref{eq:r3}, interchange the suprema and use continuity of each displayed gain, including at null output letters. This proves \eqref{eq:r4}.
+\end{proof}
+
+For a constant initial channel $O$, write $G(P)=G(O,P)$ and set $H(q)=\sum_i q_i F(e_i)-F(q)$. Then $H$ is concave, zero at vertices and its expected reduction is $I_F$. Every nonzero such $H$ has positive maximum query gain by identification. Writing $K_H(P)$ for the largest expected reduction over priors and $D_H=\max_{Q\in\mathcal Q}K_H(Q)$, scaling gives the acuity representation $G(P)=\sup_{H\ne0}K_H(P)/D_H$ \cite{r1}. The outer optimization over priors accounts for the worst-row guarantee.
+
+\textbf{Why the supremum matters.} With rows $a,b,c$, tests for $a$ and $b$, and target ``is it $c$?'', $C_p=2-\max(p_a,p_b)$. Every correct pruned deterministic tree must test one of $a,b$ first and test the other on failure. The unique worst prior is concentrated on $c$, where every posterior gain vanishes. No continuous price attains \eqref{eq:r4}. Dropping correctness on null rows would instead give zero cost at that prior.
+
+\subsection{Composition and cancellation}
+We now use $T$ for the target channel and identify a channel with its posterior law when the prior is fixed.
+In the next displays $d$ denotes either $C_p$ or $G$. For any postprocessing kernel $K$ of the appropriate size,
+\begin{equation}\label{eq:l3}
+d(S,TK)\le d(S,T)\le d(SK,T),\qquad
+d(S,T)\le d(S,U)+d(U,T).
+\end{equation}
+These follow by free processing and concatenation. A price of zero for $G$ or positive-prior $C_p$ means exactly that a free garbling suffices, by attainment and positive fees. The largest increase in cost over future tasks equals the cost of restoring the original signal,
+\[
+\sup_T\{d(SK,T)-d(S,T)\}=d(SK,S).
+\]
+Use \eqref{eq:l3} and set $T=S$.
+
+Write $[tS,(1-t)U]$ for a coin-selected experiment reporting the choice as well as the result. The posterior laws mix linearly. Equation \eqref{eq:r3}, continuity and minimax give
+\begin{equation}\label{eq:l4}
+d([tS,(1-t)U],[tT,(1-t)U])=t\,d(S,T).
+\end{equation}
+The tag is part of the target distribution. The sampler may generate a new tag. This freedom is essential to the cancellation identity.
+
+\section{Sequential information acquisition}\label{sec:slp}
+
+Theorem~\ref{th:r3} gives the same representation as Theorem~1 of the companion economics note \cite{r4}. That note applies algebraic Hahn--Banach separation directly to changes in posterior laws and derives sharp price bounds across priors. Here the representation follows from Theorem~\ref{th:r1} by taking the initial signal to be constant. Both papers use the three-state boundary example in Section~\ref{sec:scope}.
+
+Take $D=\operatorname{ri}\Delta$ and compactly supported Borel laws. This is the posterior description of bounded experiments at positive priors in \cite[\S~2.1]{r2}. Bounds above and away from zero on all pairwise likelihood ratios put each posterior in a common compact interior set for that experiment. Conversely the kernel in Section~\ref{sec:conversion} has such bounds for any permitted law. Blackwell equivalence identifies signals with the same posterior law.
+
+Let $C(\nu)$ be a finite nonnegative quote at the mean of $\nu$, zero on uninformative laws. Put every $(q,\nu,C(\nu))$ in the menu. Call $C$ sequential learning-proof (SLP) when a direct quote is no higher than the cost of any permitted two-stage plan delivering a Blackwell refinement of the target. Separate first-stage labels can lead to different continuations even if the labels induce the same posterior. Direct purchase followed by no action gives the opposite inequality for the infimum in \cite[Definition 1]{r2}. The proof uses only plans with finitely many distinct nontrivial continuation laws, as in \cite[Definition 4 and \S~2.2]{r3}.
+
+\begin{thm}[Representation of sequential learning-proof prices]\label{th:r3}
+For SLP quotes on this domain,
+\begin{equation}\label{eq:r5}
+C(T)=\max_{F:\ J_F(\nu)\le C(\nu)\ \text{for all}\ \nu}J_F(T),
+\end{equation}
+where $F$ ranges over finite convex functions on $D$. The family of uniformly posterior-separable (UPS) costs on the right is convex and independent of the prior and target. Conversely this representation implies SLP for the indicated plans.
+\end{thm}
+
+\begin{proof}
+Quotes are monotone under free forgetting, by taking an uninformative continuation. Let $A$ be a unit law and $A=B+t\delta_q$. First buy $A$, retaining the tag indicating the selected mass at $q$. On that tag buy $\nu$ of mean $q$. This gives
+\[
+C(B+t\nu)\le C(A)+t C(\nu).
+\]
+If $B$ also has mass at $q$, an independent coin conditional on that atom supplies the tag. The tagged first purchase is Blackwell equivalent to $A$. Hence each step increases the quote by at most its bill, even with an arbitrary background. Starting at $O$ gives $C(T)\le v(O,T)$, while outright purchase gives equality. Access is automatic. Apply Theorem~\ref{th:r1} with $E=O$. Convex combinations preserve every calibration inequality.
+
+Conversely, telescope a fixed $F$ through the first experiment and the contingent continuations. Each increment is bounded by its quote, and terminal forgetting cannot increase the value. Maximize at the target. This also works for more general measurable plans when the relevant expectations are defined, by conditional Jensen after subtracting an affine minorant.
+\end{proof}
+
+This proves the common-family representation in \cite[p. 22, n. 34]{r2} with attainment for each target. The argument applies directly to finite quotes, including discontinuous schedules. The 2025 revision \cite[Corollary 1]{r3} takes maxima of SLP costs, and its Lemma A.3 treats posterior separability. For each target, the maximizing UPS price agrees with its quote there and lies below the schedule everywhere. The finite purchases from $E$ in \eqref{eq:r1} additionally define a continuation problem. Its value need not equal $C(T)-C(E)$, because a single $F$ must price both ends.
+
+\subsection{Paying at finitely many distinct beliefs}
+
+The next result links the cost of a restricted menu to quantization under martingale couplings \cite{r16}. Consider the smooth UPS schedule $C=J_h$ for strictly convex continuously differentiable $h$ on the interior. Let $E$ and $T$ have disjoint compact supports $K_0,K_1$ there. Suppose $T$ refines $E$, so there is a coupling $(U,V)$ with these laws and $\mathbb E[V\mid U]=U$. Count the number of distinct beliefs at which a nontrivial experiment is bought in an entire program, including all branches and all rounds. Let $v_N$ allow at most $N$ such beliefs. Define
+\[
+D_h(x,s)=h(x)-h(s)-\nabla h(s)\cdot(x-s),
+\qquad e_N=\min_{s_1,\ldots,s_N\in\operatorname{conv}K_0}
+\mathbb E\min_j D_h(U,s_j).
+\]
+
+\begin{prop}[Finitely many purchase beliefs]\label{th:r4}
+For all sufficiently large $N$,
+\begin{equation}\label{eq:r6}
+v_N(E,T)=\mathbb E h(V)-\mathbb E h(U)+e_N .
+\end{equation}
+A single round after coarsening attains this value.
+\end{prop}
+
+\begin{proof}
+Use a nearest-center partition for the distortion above with measurable tie breaking. Forget each cell to its mean and buy the conditional law of $V$ given the cell. The mean of that law is the cell mean. Replacing each center by this mean can only reduce distortion, by expanding the definition of $D_h$ and taking the conditional expectation. This proves the upper bound for every $N$.
+
+For any actual set of purchase priors $S$, take the supremum of the tangent planes to $h$ at $S\cup K_1$. This gives a convex $F\le h$ equal to $h$ on that set. Hence $F$ is calibrated for \emph{every} purchase in the program, whatever its timing. Applying the lower bound in Section~\ref{sec:conversion} forces an excess over the first two terms of \eqref{eq:r6} of at least
+\[
+\mathbb E\min\left\{\min_{s\in S}D_h(U,s),\,d(U)\right\},
+\qquad d(x)=\min_{y\in K_1}D_h(x,y).
+\]
+Optimize this clipped loss over $N$ centers. Each center can again be moved to the mean of points assigned to it, leaving points assigned to the clipping term alone. Thus the centers can be restricted to the compact convex hull of $K_0$ and a minimum exists.
+
+The clipped loss tends to zero in mean by finite nets of $K_0$. All these loss functions are uniformly equicontinuous on $K_0$, by compactness and continuity of $D_h$, including after taking minima. For minimizers the loss therefore tends to zero uniformly. Otherwise some convergent sequence of bad points would yield a fixed open neighborhood of positive $E$-mass with loss bounded away from zero. Since $\min_{K_0}d>0$, clipping is eventually inactive, proving \eqref{eq:r6}.
+\end{proof}
+
+Small $N$ can fail. At $h(x)=x^2$ take equal masses on $.4,.6$ and aim for equal masses on $.39,.61$. At $N=1$ the expression in \eqref{eq:r6} gives $.0121$. Instead pool a tenth of each mass to $.5$, buy a symmetric split to $.3,.7$, and merge the two lower and two upper points separately. This hits the target at cost $.004$.
+
+For the same $h$, let $E$ be uniform on $[.4,.6]$ and $T$ equiprobable on $\{.3,.7\}$. The mean-preserving coupling randomizes to these two endpoints. The exact excess for \emph{every} $N\ge1$ is $1/(300N^2)$. Indeed let $L=.2$ and let $u$ be the length assigned to clipping. There the loss is at least $L^2/4$. Elsewhere an interval of length $l$ pays integrated squared loss at least $l^3/12$, also valid for an arbitrary set of that length by taking the nearest points to its center. Thus the integral is at least
+\[
+uL^2/4+(L-u)^3/(12N^2)\ \ge\ L^3/(12N^2).
+\]
+Equal cells attain the bound after division by $L$. Consequently the unrestricted finite-program infimum is strictly below every finite bill, even though a smooth $F$ attains \eqref{eq:r1}.
+
+\section{Processing both signals through one channel}\label{sec:common}
+
+For the one-sided comparisons in \eqref{eq:l3}, the sampler can simulate the additional processing for free. Related monotonicity properties hold for comparison of experiments \cite{rag}. Processing both signals can destroy a Blackwell comparison \cite[Proposition~2]{coarse}. Indeed, take an identity channel and a free garbling of it, and apply the channel in that example to both outputs. We ask which channels preserve the cost bound for \emph{every} task, including tasks of positive cost. Given a finite channel $K:A\to B$, let $S,T$ have the same alphabet $A$. Apply $K$ on the right of each table. The converter receives only the new clue and owes only the new target. The random seed of each application remains private to that channel.
+
+\begin{thm}[Common processing]\label{th:l2}
+Let $|A|\ge2$. The following properties are equivalent.
+
+\begin{enumerate}
+\item $G(SK,TK)\le G(S,T)$ for every finite task with separating deterministic unit reads.
+\item $G(SK,TK)$ is bounded by a constant depending only on $K$ on all Boolean cubes with coordinate reads and $G(S,T)=1$.
+\item Every nonzero column of $K$ is either constant or supported at just one letter.
+\end{enumerate}
+
+In case 3 let $t$ be the common total mass on the single-letter columns in any row. Then for every task
+\begin{equation}\label{eq:l5}
+C_p(SK,TK)=t C_p(S,T),\qquad G(SK,TK)=t G(S,T).
+\end{equation}
+If 3 fails, there are cubes of dimension $m+m^2$ with $G(S,T)=1$ and $C_{\mathrm{unif}}(SK,TK)\ge c_K m$ for every $m\ge2$, with $c_K>0$. Even the uniform mean blows up. Replacing $G$ in 1 and 2 throughout by uniform mean gives the same classification.
+\end{thm}
+
+\begin{proof}
+Under condition 3 the output tells us whether the letter survived. On survival it specifies the letter, and on erasure its conditional law is independent of the letter. Both experiments are therefore tagged mixtures with the same uninformative component. The cancellation identity \eqref{eq:l4} proves \eqref{eq:l5}, including $t=0,1$. This gives 1 and hence 2.
+
+Write $K_j$ for row $j$. Let $H$ be the union of supports of all rows other than $j$, and let $\rho=K_j(H^c)$. If 3 fails, one can choose $j$ and $i\ne j$ so that
+\begin{equation}\label{eq:l6}
+\tau=\operatorname{TV}(K_j,K_i)>\rho .
+\end{equation}
+Indeed, in a nonconstant column supported at two or more letters choose $j$ at its maximum and $i$ at a smaller entry. The positive part of $K_j-K_i$ counts that column in addition to all private mass $\rho$. Let $R$ be uniform on $A\setminus\{j\}$, $W=RK$, $J=K_j$, and $L=\max_{y\in H}J(y)/W(y)$.
+
+Take two input blocks of $m$ and $N=m^2$ independent uniform bits for the lower bound. All bit strings are legal rows. Let $b,u$ be their respective parities, $\delta=1/m$, $j_1=j$, $j_0=i$, and $e_j$ a point mass. Specify
+\begin{equation}\label{eq:l7}
+S=(1-u\delta)R+u\delta e_j,\qquad
+T=(1-u\delta)R+u\delta e_{j_b}.
+\end{equation}
+Copy every non-$j$ clue. Only on $j$ read the first block and return $j_b$. This costs at most one. At $u=1$ the two parity targets have distance $\delta$ and the clue is independent of $b$. Until the last distinct bit of that block has been read, the two uniform parity classes give identical transcript subprobabilities. Thus the probability of completing the block is at least $\delta$ under either parity. This proves $G(S,T)=1$.
+
+The parity argument also applies to any fixed supplied clue $y$, including counterfactual values. Freeze the tape and the other block. On every path missing a coordinate, flipping one unread bit pairs the two parity classes without changing the path. The unfinished output submeasures coincide. The distance between the two output laws is at most the common probability of completing the block, which is at most the expected bill on either class divided by the block length. We may work with reduced trees defined on all inputs for each $y$, completing arbitrary missing branches. This changes no relevant outcome and need not increase actual costs.
+
+For a converter of $SK$ to $TK$ let $M_{bu}$ be the kernel from a supplied $y$ to the output, averaging the two independent blocks conditional on their parities. Let $c_{bu}$ be the expected bill with the actual clue in that class and let $C=\sum_{b,u}c_{bu}/4$. Exactness gives
+\[
+WM_{b0}=W,\qquad
+(1-\delta)WM_{b1}+\delta JM_{b1}
+=(1-\delta)W+\delta K_{j_b}.
+\]
+Use the parity argument for the second block with clue law $W$, the actual law at $u=0$. Hence
+\begin{equation}\label{eq:l8}
+\operatorname{TV}(JM_{b1},K_{j_b})
+\le \frac{1-\delta}{\delta N}c_{b0}.
+\end{equation}
+On $H^c$ the two kernels may differ arbitrarily. On $H$ use $J\le LW$ and the parity argument for the first block at $u=1$, where the actual clue law dominates $(1-\delta)W$. We obtain
+\[
+\operatorname{TV}(JM_{01},JM_{11})
+\le \rho+\frac{L c_{01}}{(1-\delta)m}.
+\]
+The triangle inequality and \eqref{eq:l8} now imply
+\begin{equation}\label{eq:l9}
+\tau-\rho
+\le 4 C\left(\frac{1-\delta}{\delta N}
+              +\frac{L}{(1-\delta)m}\right)
+\le \frac{4(1+2L)}{m}C.
+\end{equation}
+The uniform mean of the original task is $1/2$, as the parity bound and the copying strategy agree. For the uniform-mean version take $\delta=2/m$ for $m\ge4$. The same proof gives original mean one and unbounded processed mean.
+\end{proof}
+
+The rare clue in \eqref{eq:l7} tells the machine exactly when reading a whole block is worthwhile. A partially informative report of that clue can destroy this scheduling advantage. A binary symmetric channel with crossover strictly between zero and one half already has this effect.
+
+\section{A chain rule and its exact range}\label{sec:branch}
+
+\subsection{From a private signal to single-output prices}
+
+In Section~\ref{sec:queries} all queries cost one regardless of the belief. With belief-dependent prices, forgetting the starting letter can make a subsequent purchase cheaper. We use the stationary menus of Section~\ref{sec:conversion} on the closed simplex of a finite state space. A state of knowledge is a finite distribution of posteriors. At belief $q$, a purchase of cost $c\ge0$ replaces a point mass by a finite law of mean $q$. One may act on any tagged part of the mass, paying proportionally, mix, and freely garble (pool posteriors to their barycentres). Programs are finite. All tasks from a point mass have finite infimum at every prior, including on faces. No continuity is assumed.
+
+Write $D_p(S,T)$ for the infimum of converting the posterior law of $S$ at $p$ to that of $T$ and $A_p(T)=D_p(O,T)$, with $O$ a constant signal. Here only rows in the support of the indicated prior are constrained. This convention applies to the posterior model throughout this section. With finite signals one can keep their names as tags. Proportional joint columns can be split back in fixed ratios, with no access to the hidden row.
+
+Let $w_s=\sum_x p_x S_x(s)$ and $q_s(x)=p_xS_x(s)/w_s$ for $w_s>0$. Define
+\begin{equation}\label{eq:l10}
+B_p(S,T)=\inf_{W_s}\sum_s w_s A_{q_s}(W_s),
+\qquad \sum_s S_x(s) W_s(y\mid x)=T_x(y).
+\end{equation}
+The constraint holds on active rows and specifies a coupling of the old clue with the new answer. Within branch $s$ one starts from scratch on its possible rows, and in the end one hides the tag. Programs may pool within a branch but may price no purchase on mass pooled across distinct starting branches. Thus $D\le B$. For the fixed, belief-independent deterministic query menu and unit charges of Section~\ref{sec:queries} under a positive prior, conditioning any actual procedure on $s$ gives the reverse inequality. In particular \eqref{eq:l10} computes the entire private conversion price from the original weighted generation problems on restricted row sets. The query menu is restricted along with the rows.
+
+\begin{prop}[Repeated conditional pricing]\label{th:l3}
+Without any further hypothesis,
+\begin{equation}\label{eq:l11}
+D_p(S,T)=\inf_{S=S_0,\ldots,S_k=T}
+               \sum_{\ell=1}^k B_p(S_{\ell-1},S_\ell).
+\end{equation}
+Intermediate alphabets are finite and unrestricted. Thus $D$ is the largest function below $B$ satisfying the triangle inequality.
+\end{prop}
+
+\begin{proof}
+Concatenate the branch programs for one direction. For the other, record every step of a finite program as a channel, using one label for each tagged posterior. This is possible because the barycentre stays $p$. A garbling is free under \eqref{eq:l10}. A purchase acts on a single tagged posterior, so that \eqref{eq:l10} charges at most its bill. Free splitting isolates a fraction if necessary. Take infima in both directions.
+\end{proof}
+
+For Shannon information prices, the branch cost \eqref{eq:l10} equals the minimum conditional mutual information over couplings with the two prescribed marginals, the unique information of Bertschinger et al.\ \cite{l5}. Its triangle inequality \cite[Proposition~2]{l6} makes \eqref{eq:l11} exact in one step.
+
+\subsection{A convexity criterion for conditional pricing}
+Convexity of net decision values appears in the study of information acquisition \cite[Example~6]{r2}. For exact conversion we must also account for output restrictions on individual states.
+
+For a finite answer set $Y$, fix a nonempty set $L_x\subseteq Y$ of legal answers at each row and any finite rewards $g(x,y)$. A channel is legal if it puts all mass on legal answers in each active row. Define
+\begin{equation}\label{eq:l12}
+r_p(W,g)=\sum_{x,y}p_x W_x(y)g(x,y),\qquad
+V(q)=\sup_{W\ \mathrm{legal}}\{r_q(W,g)-A_q(W)\}.
+\end{equation}
+These values are finite at every belief. Section~\ref{sec:failures} gives a case in which even arbitrarily large finite penalties cannot enforce a support constraint.
+
+\begin{thm}[Conditional pricing criterion]\label{th:l4}
+The following are equivalent, with all signals, targets and priors quantified as above.
+
+\begin{enumerate}
+\item $D_p(S,T)=B_p(S,T)$.
+\item $B_p(S,T)\le A_p(T)$.
+\item Every function \eqref{eq:l12} is convex on the simplex.
+\item $B$ satisfies the triangle inequality at each prior.
+\end{enumerate}
+
+To test property 2 it suffices to restrict $S$ to two letters. If $A_q$ is lower semicontinuous as a function of the output channel at every fixed $q$, unrestricted finite rewards alone suffice in property 3.
+\end{thm}
+
+\begin{proof}
+Equation~\eqref{eq:l11} shows that conditions 1 and 4 are equivalent. Forgetting the initial signal shows that 1 implies 2. The reward maximized against $B$ separates exactly,
+\begin{equation}\label{eq:l13}
+\sup_{T\ \mathrm{legal}}\{r_p(T,g)-B_p(S,T)\}
+=\sum_s w_s V(q_s).
+\end{equation}
+Indeed, substituting \eqref{eq:l10} leaves independent choices of the $W_s$. A forbidden entry of a mixture is zero precisely when it is zero in every branch with positive row weight. Property 2 now gives $V(p)\le\sum_s w_s V(q_s)$. Any two-point split of $p$ can be realized by a binary signal, using the joint masses divided by the active row probabilities. This proves 3.
+
+Conversely $V$ is automatically calibrated on every purchase $(q,\nu,c)$,
+\[
+\int V\,d\nu-V(q)\le c.
+\]
+Buy the split, run near-optimal legal programs on its finitely many branches, and hide the tag. The resulting answer is legal. Under condition 3, free pooling also cannot increase expected $V$. For any legal target, the posterior after receiving $y$ permits immediate use of $y$ as an action. Summing along any program gives
+\begin{equation}\label{eq:l14}
+D_p(S,T)\ge r_p(T,g)-\sum_s w_s V(q_s).
+\end{equation}
+
+Fix the target $T$ and choose $L_x$ to be its support on every active row. On the product of these row faces the function $B_p(S,\cdot)$ is finite and convex. Indeed all branches can generate any required channel, and a private lottery followed by hiding its outcome proves convexity of $A$ and then of $B$. The target is in the relative interior. A supporting affine functional there exists by finite-dimensional convexity. Its linear part has the form $r_p(\cdot,g)$ by dividing by each active $p_x$. Thus $T$ attains the supremum in \eqref{eq:l13} for that reward. Equation \eqref{eq:l14} gives $D\ge B$.
+
+Under the additional lower semicontinuity hypothesis, \eqref{eq:l10} is lower semicontinuous by compactness of the channels and closedness of the mixture constraints. Extend by infinity outside the channel polytope. Supporting affine minorants on the whole polytope then approach its value even at the boundary by finite-dimensional separation. Apply \eqref{eq:l13} and \eqref{eq:l14} without restrictions and pass to the supremum.
+\end{proof}
+
+In particular, concavity of $q\mapsto A_q(W)$ for every fixed table $W$ suffices. Legality on active rows allows completion on inactive rows, so the supremum in \eqref{eq:l12} can always range over the same globally legal tables. Each net reward is then convex. For fixed state-dependent bills on prior-independent strategies one can also maximize the affine net reward of each legal strategy, provided strategies on faces can be completed consistently. In the finite deterministic query model the direct branch argument needs no such extension assumption.
+
+\subsection{Examples and the binary case}\label{sec:failures}
+
+Allow every finite split and charge the maximum of the drops of a specified finite family of concave functions $H_i$. For $A$ the quoted price is already exact. Each drop telescopes and free pooling cannot increase it. A direct purchase attains the maximum. The following two examples have binary states, prior $1/2$, two equiprobable starting posteriors $1/4,3/4$ and a fully revealing target. Every branch of \eqref{eq:l10} must reveal.
+
+\begin{itemize}
+\item \textbf{Continuous costs.} Take $H_1(q)=\min(4q,4(1-q)/3)$ and $H_2(q)=H_1(1-q)$. Then $B=1$. Forget the clue and buy revelation for $2/3$. The drop of $H_1$ from the starting law also equals $2/3$, so $D=2/3$. This gives a strict triangle violation for $B$ via the uninformative signal.
+\item \textbf{Why legal answers matter.} On $0<q<1$ take $H_1(q)=q$ and $H_2(q)=1-q$, setting both functions to zero at the endpoints. Both are concave. Every unrestricted finite reward gives affine $V$, since arbitrarily accurate interior experiments cost zero and approach the fully informed payoff. At the endpoints that payoff is already free. Yet $B=3/4$ and $D=1/2$, again by forgetting and by the drop bound. Requiring the action to equal the state detects the difference immediately.
+\end{itemize}
+
+\begin{prop}[Two states and one potential]\label{th:l5}
+Suppose every split of binary beliefs is priced by the Jensen gain of one finite convex function $h$. For finite starting and target posterior laws $E,T$ at the same prior let $U$ have call function
+\begin{equation}\label{eq:l15}
+C_U(a)=\max\{C_E(a),C_T(a)\},\qquad
+C_M(a)=\int(q-a)_+\,dM(q).
+\end{equation}
+Then
+\begin{equation}\label{eq:l16}
+D=B=\int h\,dU-\int h\,dE .
+\end{equation}
+One choice of conditional splits works for every $h$, including functions with endpoint jumps.
+\end{prop}
+
+\begin{proof}
+The construction uses the binary Blackwell lattice \cite[Section~4]{l7}. The maximum in \eqref{eq:l15} is convex piecewise linear, with slopes $-1$ and $0$ on the outside intervals and the correct intercept. Its slope jumps give a finite probability law with the required mean. On a finite union of supports, linear interpolation expresses any convex test up to an affine part as a nonnegative sum of calls. Hence $U$ dominates both laws in convex order. By finite Blackwell comparison, split each starting letter to produce $U$, then garble to the target. This is feasible in \eqref{eq:l10}, at cost at most the right side of \eqref{eq:l16}.
+
+For a lower bound fix any finite program. Use a grid containing $0,1$, all three supports and every belief visited in that program. Interpolate $h$ on the grid and retain exactly the slope jumps at knots where $C_T>C_E$. This gives a convex function $F$. The interpolant minus $F$ is convex as well. Therefore every actual purchase covers the gain of $F$, since the interpolant agrees with $h$ on the entire program. The gain of $F$ from $E$ to $T$ equals the gain of the interpolant from $E$ to $U$ by \eqref{eq:l15}, proving the bound for that program.
+\end{proof}
+
+The dimension matters. In three states take $h(q)=q_3^2$. The prior is $(1/4,1/4,1/2)$ and the starting posteriors are $(1/2,0,1/2)$ and $(0,1/2,1/2)$ in equal shares. The target indicates state one. Within the first branch it forces full revelation and within the second it is constant. Hence $B=1/8$. Forgetting and buying the indicator costs $1/12$, and its Jensen gain from the starting law is precisely $1/12$. This computes $D$. The gap persists after adding a sufficiently small positive multiple of $\sum_i q_i^2$ to $h$, by the same upper bound and the forced conditional channels.
+
+\section{The cost of intermediate distributions}\label{sec:stages}
+
+Consider an ordered list of experiments. Between consecutive stages the sampler can choose a fresh coupling. We add the optimal prices of these conversions. This quantity depends only on the marginal experiments. In comparison, the variation studied by Neyman \cite{l8} sums increments along a martingale path.
+
+For a fixed $F$ the chain rule is an identity. If the target is a pair $(Y,Z)$ and its first coordinate gives posterior $q_y$ with probability $w_y$, then
+\begin{equation}\label{eq:l17}
+I_F(p,YZ)=I_F(p,Y)+\sum_y w_y I_F(q_y,Z\mid y).
+\end{equation}
+Here $Z\mid y$ is the conditional channel on the rows compatible with $y$. For the finite query model of Section~\ref{sec:queries} at a positive prior, we maximize in \eqref{eq:r3} after summing these increments. More generally, fix any chain of private signals. A potential attaining \eqref{eq:r3} between the endpoints decomposes the excess of separate bills into a sum of nonnegative gaps, one per step. Equality holds exactly when one potential is optimal for every step. A cut at an actual public answer has a different rule, treated below.
+
+In the remainder of this section $E\preceq T$ denotes convex order on laws of the same mean, so that $E$ can be obtained by forgetting information in $T$. Even along increasing chains the gaps need not stay bounded. Take binary states and a single unit-cost query revealing the state. Fix distinct finite $E\preceq T$ of mean $0<p<1$. Let $L_k$ be the supremum of $\sum_{i=1}^k v(A_{i-1},A_i)$ over increasing chains of finite laws from $A_0=E$ to $A_k=T$.
+
+\begin{thm}[Cost of separately priced stages]\label{th:l6}
+Put $\alpha=T\{0\}-E\{0\}$ and $\beta=T\{1\}-E\{1\}$. Then
+\begin{equation}\label{eq:l18}
+k(\alpha+\beta)\le L_k\le k(\alpha+\beta)+O_{E,T}(k^{1/3}).
+\end{equation}
+If $\alpha=\beta=0$, then $L_k=\Theta_{E,T}(k^{1/3})$. In this case the sum of the $3/2$ powers of the separate prices is bounded independently of the chain, and no smaller positive exponent suffices. From complete ignorance to complete revelation $L_k=k$.
+\end{thm}
+
+\begin{proof}
+Let $D_i=C_{A_i}-C_{A_{i-1}}\ge0$ using \eqref{eq:l15}. For one step with call difference $D$, write
+\[
+a=\sup_{0<t<1}D(t)/t,\qquad b=\sup_{0<t<1}D(t)/(1-t).
+\]
+Its price is $a+b$. Indeed \eqref{eq:r3} maximizes the drop of a concave piecewise linear uncertainty $H$ vanishing at both endpoints and bounded by one. This follows by subtracting $F$ from its endpoint chord. Such an $H$ is a nonnegative combination of tents $h_t(u)=\min((1-t)u,t(1-u))$, each with drop $D(t)$. Since $D(t)\le(a+b)h_t(b/(a+b))$, the upper bound follows for nonzero $D$. For the reverse, maximizers $s,r$ of the two ratios exist by piecewise linearity including near the endpoints. They satisfy $s\le r$ by comparing the ratios. The uncertainty $h_s/s+h_r/(1-r)$ is at most one and gives $a+b$. Zero $D$ is immediate.
+
+Let $M_i=\max D_i$, $m(A)=\int u^2\,dA$ and $g(A)=\iint |u-v|\,dA(u)dA(v)$. For one step from $A$ to $B$ with peak $M$, the integral of $D$ is $(m(B)-m(A))/2$. Integration by parts using $D''=B-A$ gives
+\[
+2\int D(D')^2=\int D^2\,d(A-B)
+\le M\int D\,d(A+B)=\frac M2 [g(B)-g(A)].
+\]
+The cross terms cancel by equality of means. The variation of $D^2$ is at least $2M^2$. Thus $M^2\le\int D|D'|$. By Cauchy--Schwarz its square is at most $(\int D)(\int D(D')^2)$. Divide by $M$ on nonzero steps and apply Cauchy--Schwarz across steps to obtain
+\begin{equation}\label{eq:l19}
+\sum_i M_i^{3/2}\le\frac{1}{2\sqrt 2}\sqrt{(m(T)-m(E))(g(T)-g(E))}.
+\end{equation}
+The constant is sharp by a single equal split of a point at $1/2$ to $1/2\pm r$.
+
+The sum of the call differences is $\alpha t$ near zero and $\beta(1-t)$ near one, say within distance $\eta$ of either end. Each $D_i$ lies below it. Thus $v_i\le\alpha+\beta+2M_i/\eta$. Equation \eqref{eq:l19} and Hölder give the upper bounds.
+
+For the linear lower bound couple $U\sim E,V\sim T$ with $\mathbb E[V\mid U]=U$. The laws of $sU+(1-s)V$ increase in convex order as $s$ decreases from one to zero, by conditional Jensen. Take $s_i=\epsilon^i$ up to $i=k-1$ and $s_k=0$. At the threshold $t_i=\epsilon^{i-1/2}$, use put functions instead of calls, whose differences are identical. For small $\epsilon$ the old values below $t_i$ have $U=V=0$, and the new ones have exactly $V=0$, by finite support. All new values there are at most $\sqrt\epsilon\,t_i$. Hence $D_i(t_i)/t_i\to\alpha$. Reflection gives the other lower bound $\beta$ at $1-t_i$. Sum and take the limit for fixed $k$. A step costs at most one.
+
+Finally, a nontrivial martingale coupling has some $U=x$ with two conditional values $y<x<z$. Reserve a positive mass $w$ split between them with mean $x$. Fix $0<r<\min(x-y,z-x)$. Starting at $x$, move the reserved mass by an absorbed symmetric walk on $[x-r,x+r]$ with step $h=r/n$. Process each occupied interior site separately in each round, keeping arrivals for the next round. A split of mass $b'$ creates a call peak $b'h/2$, so its price is at least $2b'h$. Partial masses at a shared site can be tagged. After the walk, finish in one step by splitting each site to $y,z$ with its own mean and completing the other branches of the coupling.
+
+Run $\lfloor n^2/2\rfloor$ rounds. At least half the reserved mass remains unabsorbed at the beginning of each round because the second moment of displacement in lattice units is at most the round count. For $n\ge2$ this uses at most $n^3$ steps including completion and costs at least $wh\lfloor n^2/2\rfloor$. Choose $n=\lfloor k^{1/3}\rfloor$ and pad with idle steps. A uniform bound on powers $1\le s<3/2$ would imply total cost $O(k^{1-1/s})$, a contradiction. For smaller positive powers use $v_i\le1$.
+\end{proof}
+
+The separate bills charge only what is needed to transform each marginal experiment into the next. A generator allowed to keep additional information can beat their sum. Requiring a specific coupling between successive outputs can cost more.
+
+\section{Buying extra independent samples}\label{sec:samples}
+
+The replaceable bit in Table~\ref{tab:word} is a sample of size one. How does the value of a private sample change with its length? Binary comparisons of experiments \cite{r12,r13} and exact conversion of several distributions \cite{r14} provide useful precedents. Approximate sample amplification \cite{r15} measures distributional error. Here a paid lookup corrects the residual exactly. The unpaid output must fit within every target row at once.
+
+Fix distinct, strictly positive probability rows $P_x$ on a common finite alphabet with at least two rows. At state $x$ the private signal is a string of $m$ independent draws from $P_x$. The only paid query reveals $x$ for one unit. We take $m,r$ to be positive integers. The target is exactly $n=m+r$ independent draws from $P_x$. Let $d_x$ be the probability of paying at state $x$ and $G_{m,r}$ the minimum of $\max_x d_x$. One query suffices whenever the machine pays.
+
+Write $\theta_x$ for $\log P_x$ modulo the constant vectors. For $w$ a probability vector on the other rows set
+\[
+l_{xy}=\log(P_x/P_y),\quad L_w=\sum_{y\ne x}w_y l_{xy},\quad
+\mu_w=\mathbb E_x L_w,\quad \sigma_w^2=\operatorname{Var}_x L_w .
+\]
+All $\mu_w$ are positive by strict positivity of relative entropy between distinct rows. Denote the standard normal distribution function by $\Phi$.
+
+\begin{thm}[Enlarging an independent sample]\label{th:r5}
+The following are equivalent.
+
+\begin{itemize}
+\item $G_{m,1}\to0$.
+\item Every $\theta_x$ is a vertex of the convex hull of these vectors.
+\end{itemize}
+
+For each vertex row put $\beta_x=\max_w \mu_w/\sigma_w$. If every row is a vertex and $r/\sqrt m\to c\in[0,\infty)$, then
+\begin{equation}\label{eq:r7}
+\lim G_{m,r}=2\Phi\!\left(\frac{c}{2}\max_x\beta_x\right)-1 .
+\end{equation}
+For any nonvertex row there is a $\mu>0$ such that every exact algorithm has $d_x\ge1-e^{-r\mu}$, uniformly in $m$. If $r/\sqrt m\to\infty$, the worst cost tends to one in either case.
+\end{thm}
+
+\begin{proof}
+Conditional on its letter counts, a string is a uniform permutation independently of the row. Work with the two count matrices $A,B$ at lengths $m,n$. A nonnegative kernel $K$ describes the unpaid part precisely when
+\begin{equation}\label{eq:r8}
+K\mathbf1\le\mathbf1,\qquad AK\le B\quad\text{entrywise}.
+\end{equation}
+Indeed on the remaining probability read the true row and use its normalized residual $B_x-(AK)_x$. The algorithm is exact including on atypical strings. Conversely the action before the first read gives such a kernel. In particular $d_x=1-(AK\mathbf1)_x$.
+
+\textbf{One price can compare a row to several rivals.} For nonnegative column vectors use the concave homogeneous function
+\[
+h(z)=\min\left\{z_x,\ e^t\prod_{y\ne x}z_y^{w_y}\right\},
+\]
+omitting zero weights. This is a price of the kind in \eqref{eq:r3}. At a positive prior $p$ take the uncertainty $H(q)=p_x h((q_i/p_i)_i)$. It vanishes on vertices and is bounded by $q_x$, so a revealing read is calibrated even if charged only on row $x$. Directly, superadditivity, monotonicity and \eqref{eq:r8} give
+\begin{equation}\label{eq:r9}
+d_x\ge\sum_u h(A_{\cdot u})-\sum_v h(B_{\cdot v})
+=\mathbb E_x\min(1,e^{t-S_m})-\mathbb E_x\min(1,e^{t-S_n}),
+\end{equation}
+where $S_j$ sums $j$ independent copies of $L_w$. In fact $\sum_v h(B_{\cdot v})\ge\sum_{u,v}K(u,v)h(A_{\cdot u})$ and the missing part is bounded by $d_x$.
+
+A row is a nonvertex exactly when some $w$ has $\sigma_w=0$. Taking $t=m\mu_w$ gives the asserted uniform obstruction. Otherwise the maximum defining $\beta_x$ is finite by compactness. Choose an optimizer and $t=(m+r/2)\mu_w$. For $r/\sqrt m\to c<\infty$, the central limit theorem gives the difference in \eqref{eq:r9} tending to $2\Phi(c\beta_x/2)-1$. To replace the exponential cutoff by the indicator of $S_j\le t$, the error is bounded by $\Pr(t<S_j\le t+M)+e^{-M}$, first sending $m$ and then $M$ to infinity. For $r/\sqrt m\to\infty$, both distances from the respective means in standard deviations diverge, and \eqref{eq:r9} tends to one.
+
+\textbf{Matching the bound.} In the zero-sum subspace use the norm $\|v\|_x^2=\sum_i v_i^2/P_x(i)$. For a vertex row,
+\begin{equation}\label{eq:r10}
+\beta_x=\min\left\{\|v\|_x:\ \sum_i v_i=0,\quad
+v\cdot l_{xy}\ge D(P_x\Vert P_y)\quad(y\ne x)\right\}.
+\end{equation}
+Here $D$ denotes relative entropy. Put $D_y=D(P_x\Vert P_y)$ and $a_y(i)=P_x(i)(l_{xy}(i)-D_y)/D_y$. In this inner product the constraints are $\langle v,a_y\rangle_x\ge1$. Every convex combination with weights $b_y$ has norm $\sigma_w/\mu_w$ for $w_y$ proportional to $b_y/D_y$, and this change of weights is onto. Thus the nearest point $a$ of their convex hull to zero has norm $1/\beta_x$. Projection gives feasibility of $v=a/\|a\|_x^2$ and Cauchy--Schwarz gives optimality.
+
+For this minimizing $v$, round $r(v-P_x)$ to an integer vector $h_x$ of sum $-r$, with bounded coordinate errors. Add a bounded integer correction of sum zero to ensure $h_x\cdot l_{xy}\ge0$ for all rivals. This is possible since rounding a sufficiently large fixed multiple of $v$ with sum zero gives a strictly positive inner product against each rival. The unrounded vector already satisfies the weak inequalities.
+
+Pair a target count $b$ with initial count $u=b+h_x$, omitting invalid counts. Match mass $\min(A_x(u),B_x(b))$ in row $x$, dividing by $A_x(u)$ to obtain the entry of $K$. The same entry respects all rival budgets because
+\[
+\frac{A_y(u)}{A_x(u)}=\frac{B_y(b)}{B_x(b)}e^{-h_x\cdot l_{xy}}.
+\]
+Restrict each row's pairing to $u/m$ and $b/n$ both lying in its own fixed neighborhood of $P_x$, using disjoint neighborhoods. The row-specific matchings now have disjoint source and target indices and form one kernel. Discarded matching mass in row $x$ is $o(1)$ by the law of large numbers. The machine needs only the counts to select these neighborhoods.
+
+For $r/\sqrt m\to c<\infty$, the unmatched fraction before restriction is the total variation distance between the count laws of lengths $m$ and $n$, the latter translated by $h_x$. After centering at $mP_x$ and scaling by $\sqrt m$, the limiting means differ by $cv$. The limiting covariance in both laws is $\Sigma=\operatorname{diag}(P_x)-P_xP_x^\top$ on the zero-sum space.
+
+For clarity, the passage to total variation uses a local estimate. Drop the last coordinate, write $k$ for alphabet size, $s=k-1$ and $z=(u-jP_x)/\sqrt j$ with the last coordinate restored by zero sum. Stirling's formula applied to the multinomial mass at $u$, uniformly for bounded $z$, gives
+\[
+(2\pi j)^{-s/2}\left(\prod_i P_x(i)\right)^{-1/2}
+\exp(-\|z\|_x^2/2)(1+o(1)).
+\]
+Indeed the exponent is $-jD(u/j\Vert P_x)=-\|z\|_x^2/2+O(j^{-1/2})$ there. Use this expression for $j=m,n$ on the \emph{same} translated lattice, noting $n/m\to1$. The half-sum of absolute differences converges on compact boxes by Riemann summation. Outside growing boxes both tails are uniformly small by second moments. The resulting Gaussian distance is $2\Phi(c\|v\|_x/2)-1$ by splitting at the hyperplane of equal density. This proves the matching upper bound and \eqref{eq:r7}, including $c=0$.
+\end{proof}
+
+\subsection{Three coins and an integer obstruction}\label{sec:coins}
+
+\begin{cor}[Three Bernoulli laws]\label{th:rc}
+For Bernoulli rows with biases $a,1/2,1-a$, where $1/2<a<1$, and any fixed positive integer $r$,
+\[
+\lim_{m\to\infty}G_{m,r}=1-\big(4a(1-a)\big)^{\lceil r/2\rceil}.
+\]
+At $a=3/4$, adding either one or two samples costs $1/4$ in the limit. Every pair alone has vanishing cost for either task. The appendix gives the sharp order of the positive excess above this limit.
+\end{cor}
+
+\begin{proof}
+Let $x$ be the middle row, $q=2\sqrt{a(1-a)}$ and $\rho=a/(1-a)$. For any entry $K(u,b)$ write the difference of the two count vectors as $u-b=(j,-r-j)$ with integer $j$. The two outer rows $y$ have likelihood ratios
+\[
+\frac{A_y(u)/A_x(u)}{B_y(b)/B_x(b)}
+=q^{-r}\rho^{\pm(j+r/2)}.
+\]
+At each $b$, multiply each outer budget in \eqref{eq:r8} by $B_x(b)/B_y(b)$ and average the two. Each unit of free middle mass $A_x(u)K(u,b)$ consumes at least
+\[
+\min_{j\in\mathbb Z} q^{-r}\cosh((j+r/2)\log\rho)
+=q^{-2\lceil r/2\rceil}
+\]
+of this averaged budget. Summing over $b$ bounds the unpaid fraction by $s=q^{2\lceil r/2\rceil}$ for every $m$.
+
+Conversely, choose the integer or two integers nearest to $-r/2$ with equal weights. Their weighted mean likelihood multiplier is $1/s$ for each rival. In the middle region $|b_1-n/2|\le m^{2/3}$, assign kernel entries for these shifts equal to their weights times $s-\epsilon$, with $0<\epsilon<s$. A source count appears at most once per shift. Uniformly there, $A_x(b+(j,-r-j))/B_x(b)\to1$ by cancellation of factorials with fixed shifts. Thus all three budgets hold for large $m$ by the strict slack. This region receives free middle mass tending to $s-\epsilon$. The vertex matchings of Theorem~\ref{th:r5} use disjoint outer regions and give both outer rows vanishing cost. Send $\epsilon$ to zero.
+\end{proof}
+
+\subsection{Two coins with and without a prescribed prefix}
+
+For the two biases $a,1-a$ with $1/2<a<1$, the cost of one additional sample with a freely replaceable input string is
+\begin{equation}\label{eq:r11}
+G_{m,1}=(2a-1)\max_k\Pr\{\operatorname{Bin}(m,a)=k\}.
+\end{equation}
+To derive \eqref{eq:r11}, apply \eqref{eq:r3}. Symmetry makes the uniform prior worst and permits a symmetric uncertainty $H$ by averaging. Concave symmetric piecewise linear functions with endpoint values zero and $H\le1$ are subconvex combinations of
+\[
+H_t(q)=\min(1,q/t,(1-q)/t),\qquad 0<t\le1/2.
+\]
+Indeed on the left half record each drop of slope times its location and include any remaining left slope times $1/2$ at the center. The total weight equals the peak.
+
+Write $A_k=\Pr(\operatorname{Bin}(m,a)=k)$, $B_k=A_{m-k}$ and $z_k=A_k/(A_k+B_k)$. The two possible posteriors after one more observation straddle $z_k$. These consecutive child intervals tile the range of child posteriors with disjoint interiors, by the log odds formula $(2k-m)\log(a/(1-a))$. The objective for $H_t$ is piecewise affine in $1/t$, with knots at parent or child posteriors in the left half. It vanishes for a child knot, since both hinges are then at child endpoints. It also vanishes for sufficiently small $t$. The boundary $1/2$ is itself a parent or child knot.
+
+At $t=z_k\le1/2$, the left hinge contributes
+\[
+\big((1-a)A_k+aB_k-(1-a)A_k/t\big)/2=(2a-1)B_k/2 .
+\]
+The right hinge contributes the same, including when the hinges coincide. Maximizing gives \eqref{eq:r11}, since a mode of $A$ lies in the upper half. Preserving the given string requires paying at least $2a-1$ at each prefix. The unpaid new-letter law must be common to both rows and can have mass at most $2(1-a)$. Sampling that common part and buying the residual attains the bound.
+
+\section{Committed outputs and access rights}\label{sec:cut}
+
+\textbf{Committed output.} In the deterministic read model take a positive prior, a private starting clue $S$, and a prescribed answer $(Y,Z)$ with table $P$. Write $w_y,q_y$ for the probability and posterior of $y$ under the required law. At the cut after sending $Y$, let $M$ be all information retained in addition to $Y$. With at most $k$ private symbols, fresh coins and free memory within each phase, the optimal weighted bill is
+\begin{equation}\label{eq:l20}
+\min_{R:\ R_Y=P_Y,\ |M|\le k}
+\left\{ C_p(S,R)+
+\sum_{y:w_y>0} w_y C_{q_y}^{X_y}(R_{M\mid y},P_{Z\mid y})\right\}.
+\end{equation}
+Here $R$ is a channel to $(Y,M)$, $X_y$ is the set of possible rows at $y$, and the superscript restricts both rows and reads. Every implementation induces such an $R$ and each phase costs at least the corresponding term. Conversely one can implement the phases successively, keeping the actual $Y$. For attainment, the finite tree mixtures in the two phases range over compact simplices and their composition is continuous. There is no free surviving random seed outside $M$.
+
+With enough room to keep the suffix one can do the entire job before the first word. With $k=1$ only the public prefix survives. For worst-row guarantees one must combine the conditional row bills using $P_x(y)$ before maximizing over $x$. A prior minimax swap at a memory constraint would need its own convexity argument.
+
+\textbf{Independent coordinates.} For product clues, product targets and reads confined to a single coordinate, with all input tuples allowed, both the product-prior bill and the worst-row bill add. For the lower bound, fix other inputs, draw their clues and simulate their reads for free. The local marginal is an exact one-coordinate procedure. Average and sum, then use a product of least favourable priors for the worst-row bound. Independent execution attains both upper bounds under their respective objectives. The example in Section~\ref{sec:intro} shows why the product input assumption matters.
+
+\textbf{Restricted access.} A finite observation protocol $r$ may have a deadline, changing permissions and random replies. Assume finite actions, replies and horizon, free stopping, prior-independent kernels and bills, unrestricted private recall, attainable identification and only a final report. Let $B_r f(q)$ be the optimal expected terminal convex piecewise linear value $f$ of the posterior minus fees. Its value is again convex piecewise linear by optimizing over trees including a terminal decision. Write $C_r(E,T)$ for the corresponding weighted conversion cost at a fixed positive prior. A finite linear program gives the corresponding price. Mix deterministic trees, impose the terminal output probabilities in every state, and minimize the weighted fee. Dualize those equalities with multipliers $p_x g(x,y)$. Conditional on each initial posterior the resulting tree problem maximizes terminal reward minus fees. Taking $f(q)=\max_y\sum_x q_x g(x,y)$ gives
+\begin{equation}\label{eq:l21}
+C_r(E,T)=\max_f\left\{\int f\,dT-\int B_r f\,dE\right\}.
+\end{equation}
+Conversely, for any such $f$, choose a supporting affine piece at each target posterior as its terminal reward. The available pieces yield at most $B_r f$ in the tree problem, so weak duality bounds the displayed difference by the cost. Reporting the whole terminal record of an optimal tree also gives
+\[
+\int B_r f\,dE=\sup_T\left\{\int f\,dT-C_r(E,T)\right\}.
+\]
+
+For two fresh protocols used in succession with full recall, $B_{rs}=B_r B_s$ by backward induction. Cutting at the entire private history gives
+\begin{equation}\label{eq:l22}
+C_{rs}(E,T)=\min_U\{C_r(E,U)+C_s(U,T)\}.
+\end{equation}
+The reverse inequality uses concatenation. In particular, a single family of potential differences suffices for all pairs of experiments at that prior exactly when $B_r^2=B_r$. Indeed such a representation implies triangle inequalities, hence $C_{rr}=C_r$ by \eqref{eq:l22} and free stopping. The second dual identity forces the nonnegative function $B_r^2 f-B_rf$ to have zero integral under every starting law. Any posterior can be embedded with positive mass since the prior has full support. Conversely, under idempotence replace $f$ by $B_rf\ge f$ in \eqref{eq:l21}. This criterion distinguishes a fresh round of access from a continuation that consumes remaining rights.
+
+\textbf{Hard caps.} Even the entire expected-price family can forget essential information. On three rows offer each singleton test for three units. Add, in a second menu, a read revealing the row for five. Randomly order the singletons and stop once identified, after at most two reads. Each row pays three with probability $1/3$ and six otherwise. Replacing the added read by this simulation preserves all row means at every history. Both menus therefore give identical prices for every initial and target experiment and prior.
+
+Under a cap of five the second menu gives perfect identification. With the first, even a uniform row can be guessed correctly with probability at most $2/3$. Randomizing the test and guessing fairly after a negative reply achieves this on every row. This example uses unequal prices. With unit prices, knowledge of all deterministic target costs from scratch identifies which partitions can be obtained in one read. Indeed a nonconstant deterministic answer forces at least one read on every row, so a worst mean of one forces a single read that refines the partition.
+
+\section{Reachability and limits of the representation}\label{sec:scope}
+
+\subsection{Supporting prices under incomplete access}
+
+Assumption (A) can be stronger than necessary for a single pair. Here is an exact pairwise criterion valid for every menu in Section~\ref{sec:conversion}, including those for which (A) fails. A fallback schedule $b$ assigns a finite nonnegative bill to each unit law of mean $p$. Add the corresponding one-step purchases at $p$ and denote the resulting cost by $v_b$.
+
+\begin{prop}[Access through a fallback menu]\label{th:r6}
+At the given positive prior,
+\begin{equation}\label{eq:r12}
+\sup_{F\in\mathcal F}\int F\,d(T-E)=\sup_b v_b(E,T).
+\end{equation}
+For a finite original price, a finite calibrated $F$ attains the original price if and only if some such schedule leaves the price unchanged. On the closed simplex it is enough to add just full revelation at $p$ for a scalar bill $M$. The right side is then the increasing limit as $M\to\infty$.
+\end{prop}
+
+\begin{proof}
+Theorem~\ref{th:r1} applies after any such addition, so its optimum is bounded by the original dual supremum. Conversely for each candidate $F$ take $b(\nu)=J_F(\nu)$, keeping that candidate feasible. If a fallback leaves the original value unchanged, Theorem~\ref{th:r1} supplies its optimizer. If a finite price already supports the original value, its own schedule cannot reduce it by weak duality. The same proof uses only the revealing law on the closed simplex.
+\end{proof}
+
+On the closed simplex there are three possibilities for finite $v$. The limit of $v_M$ can be strictly below $v$. It can equal $v$ while every finite $M$ gives $v_M<v$. Finally some finite $M$ may suffice. Only the last case guarantees an exact finite support. The criterion concerns global finite convex prices in the stated law class.
+
+\textbf{A reachable target with a strict gap.} In the binary model at $p=1/2$, offer only the equal two-point laws $T$ on $1/4,3/4$ at price one and $T_j$ on $1/2\pm(1-1/j)/4$ at price $1/j$ for $j\ge2$, all sold only at $p$. Every reachable posterior lies in $[1/4,3/4]$. On that interval the indicator of its two endpoints is convex. Its expectation cannot increase under forgetting and increases only on purchasing $T$. Hence $v(O,T)=1$. Every finite convex price on the original simplex is continuous at those two interior points. Passing to the limit in $J_F(T_j)\le1/j$ forces $J_F(T)=0$. In particular, one cannot replace (A) simply by feasibility of the target.
+
+\textbf{A supremum without attainment.} Change the prices of $T_j$ to $1-j^{-1/2}$. The endpoint argument still gives value one. Put $s=4|q-1/2|$. For $k\ge1$ the convex prices
+\[
+F_k(q)=\max\{0,1-1/(2k)+(k/2)(s-1)\}
+\]
+vanish at the prior and price $T$ at $1-1/(2k)$. They satisfy the other constraints by $1/(2k)+k/(2j)\ge1/\sqrt j$. Yet adding full revelation for any finite $M$ lowers the cost. Mix $T_j$ with revelation of weight $1/(j+1)$ and retain just the sign of the posterior relative to $1/2$. This gives $T$ for $(j-\sqrt j+M)/(j+1)<1$ when $j$ is large.
+
+\subsection{Prior, observation, continuity and horizon}
+
+\textbf{Changing the starting face.} On the closed three-state simplex charge $\operatorname{Var}_{\nu}(q_1)$ at means with third coordinate zero and zero elsewhere. This is SLP. At a mean on that edge all subsequent posteriors stay there and variance increments telescope. At all other means the initial quote is already zero. For every globally dominated finite convex $F$, free revelation at the uniform prior gives equality with the vertex interpolation at an interior point. The nonnegative concave gap is then identically zero. All such $F$ are affine, although revealing the first two states at their equal mixture costs $1/4$. Theorem~\ref{th:r1} still applies to each positive starting prior. A universal family that is also tight at every starting face is a stronger claim.
+
+\textbf{Continuity at the boundary.} Suppose the available binary observations are symmetric bit channels with error $1/j$ at unit price for every $j\ge3$, and full revelation at price two. Each finite history using only noisy observations has mutually absolutely continuous laws on the two rows. Exact identification at any almost surely finite stopping time must therefore pay for full revelation. Its value is two. Every continuous convex calibrated $F$ prices full revelation at most one by taking $j\to\infty$. Twice the indicator of the two vertices is convex on the closed interval, satisfies all constraints and gives two. Compactness of the belief space does not give continuity at its boundary.
+
+\textbf{Stopping.} A binary query that reveals the state with probability $a\in(0,1)$ and otherwise erases has no finite-depth identification procedure. Repeating it to first success has mean length $1/a$ and is optimal, since stopping after only erasures would be wrong on one row. For bounded finite convex prices, the one-step inequalities still telescope at almost surely finite stopping times, by first truncating and using bounded convergence. The vertex indicator divided by $a$ attains the bound. This equality does not turn an unbounded stopping time into a finite program.
+
+\textbf{History.} If the same erasure query must be made before full revelation becomes available, with each query priced at one, identification costs $2-a$. A posterior-only test imposing the latter query constraint at the unchanged belief after an erasure prices the task at most one. The missing variable is the right to make that purchase. The finite protocol in Section~\ref{sec:cut} retains these rights in the continuation problem. These examples distinguish the continuation problem of Theorem~\ref{th:r1} from a model with irreversible access rights, an almost sure horizon or a hard budget.
+
+\section{Discussion}
+
+A constant initial signal gives the cost of drawing a sample from scratch. For a private signal already in hand, the same calibrated function must account for both what the sampler receives and what it delivers. This requirement explains the cancellation in \eqref{eq:r2} and why independently optimizing intermediate distributions can be expensive. Under a public commitment the relevant state includes the actual prefix, as in \eqref{eq:l20}.
+
+Two questions remain. Theorem~\ref{th:l6} uses the order structure of binary beliefs. Which growth rates for separately priced stages are possible on higher-dimensional simplices? The common-processing theorem uses a universal quantifier over query menus. For a fixed family of queries, which additional channels preserve the price bound?
+
+\appendix
+\section{The excess cost for three Bernoulli laws}\label{sec:excess}
+
+For the three Bernoulli laws in Section~\ref{sec:coins}, the limiting price in Corollary~\ref{th:rc} is positive. Recall that $n=m+r$. One can also determine how quickly the actual price approaches it. Denote the fair binomial mass by $p_j(u)=2^{-j}\binom{j}{u}$, extended by zero off its support. Set $k=\lceil r/2\rceil$, $s=(4a(1-a))^k$ and
+\[
+R(u)=s\,p_{m+2k}(u+k),\qquad
+E_{m,k}=\sum_{u\in\mathbb Z}(R(u)-p_m(u))_+ .
+\]
+
+\begin{prop}[Excess cost for three coins]\label{th:ra}
+For the three coins, along every sequence $1\le r=o(m)$, eventually
+\begin{equation}\label{eq:r13}
+c_a E_{m,k}\le G_{m,r}-(1-s)\le E_{m,k}
+\end{equation}
+for some $c_a>0$ independent of $m,r$. The lower bound holds for all $m,r$. In particular the excess is strictly positive. Its exponential rate is
+\[
+\lim_{m\to\infty}-\frac{1}{m}\log\big(G_{m,r}-(1-s)\big)
+=D(a\Vert 1/2),
+\]
+where $D$ now compares Bernoulli laws. For each fixed $r\ge1$ the excess has order
+\begin{equation}\label{eq:r14}
+\Theta_{a,r}\!\left(m^{-3/2} e^{-mD(a\Vert 1/2)}\right).
+\end{equation}
+\end{prop}
+
+\begin{proof}
+Represent an initial and a target count by their numbers of heads $u,v$. Write $\tau_{uv}=p_m(u)K(u,v)$ for the unpaid mass in the middle row. Treat impossible input counts as zero. Define an ideal array $\tau^*$ by dividing $s p_n(v)$ equally over the one or two nearest shifts $u-v$ to $-r/2$, even if $u$ is impossible. Its row demands are exactly $R(u)$. For even $r$ this is immediate. For odd $r$ it is Pascal's identity adding one fair coin.
+
+\textbf{Lower bound from the two outer budgets.} At a fixed $v$, write $\tau_j=\tau_{v+j,v}$. The two outer budgets in \eqref{eq:r8}, multiplied by $s p_n(v)/B_y(v)$ for their respective rows $y$, read
+\[
+\sum_j (M_j\pm N_j)\tau_j\le s p_n(v),\qquad
+M_j\pm N_j=s q^{-r}\rho^{\pm(j+r/2)}
+\]
+with $q,\rho$ as in Section~\ref{sec:coins}. Write $J$ for the nearest shifts. The coefficients $M_j$ equal one on $J$, and are at least $1+\eta_a$ elsewhere for a fixed $\eta_a>0$. There are only two profiles up to translation, indexed by parity. Therefore the column loss $\delta_v=s p_n(v)-\sum_j\tau_j$ satisfies
+\[
+\delta_v\ge\sum_j(M_j-1)\tau_j+\left|\sum_j N_j\tau_j\right|.
+\]
+
+The sum of $M_j\tau_j$ off $J$ is at most $(1+1/\eta_a)\delta_v$, and $|N_j|\le M_j$. For odd $r$ the two $N_j$ on $J$ are opposite with magnitude $2a-1$, so the corresponding two masses differ by at most $(2+1/\eta_a)\delta_v/(2a-1)$. In either parity, their total on $J$ differs from $s p_n(v)$ by at most $(1+1/\eta_a)\delta_v$. Consequently the column has absolute distance at most $C_a\delta_v$ from the ideal column, summing over all input counts. Every actual row sum is at most $p_m(u)$. Summation gives
+\[
+E_{m,k}\le\sum_{u,v}|\tau_{uv}-\tau^*_{uv}|
+\le C_a\sum_v\delta_v=C_a(d_{\mathrm{mid}}-(1-s)).
+\]
+
+\textbf{Upper bound by reducing each overloaded row.} Multiply each ideal row by $g(u)=\min(1,p_m(u)/R(u))$ when $R(u)>0$, with zero on impossible inputs. Divide the resulting valid rows by $p_m(u)$ to obtain $K$. Before the reduction, the two \emph{formal} column inequalities were equalities by symmetry of the nearest shifts, including terms at impossible inputs. Deleting impossible terms and reducing the rest preserves both inequalities. The middle row pays $1-s+E_{m,k}$.
+
+For each outer row its unpaid fraction is the expectation over $v$ from its target binomial law of a convex combination of $g(v+j)$ over $j\in J$. Indeed the combination weights are $(M_j\pm N_j)/|J|$ by the likelihood identity. For $0\le u\le m$,
+\[
+\frac{R(u)}{p_m(u)}=(a(1-a))^k
+\frac{\prod_{i=1}^{2k}(m+i)}{\prod_{i=1}^k(u+i)(m-u+i)} .
+\]
+For $t=u/m$ on any compact subinterval of $(0,1)$, taking logarithms gives
+\[
+\frac1k\log\frac{R(u)}{p_m(u)}
+=\log\frac{a(1-a)}{t(1-t)}+O(k/m).
+\]
+On $|v-ny|\le m^{2/3}$ with $y=a$ or $1-a$, the right hand side tends to zero uniformly for the nearest shifts. This event has probability tending to one. If $k$ is bounded, both outer unpaid fractions tend to one, whereas $s\le4a(1-a)<1$. If $k\to\infty$, both are at least $(1-o(1))e^{-o(k)}$, eventually larger than $s$. Applying this reasoning to subsequences covers arbitrary $r=o(m)$. This proves \eqref{eq:r13}.
+
+\textbf{Estimating the excess.} The ratio $R(u)/p_m(u)$ is symmetric and increasing above $m/2$, since each denominator factor $(u+i)(m-u+i)$ decreases there. Interpolate it on this interval by the product above. The log estimate gives a unique crossing $h$ of one there for large $m$, with $h/m\to a$. For fixed $k$ we have $h=ma+O_{a,k}(1)$ by the positive derivative of $\log(a(1-a)/(t(1-t)))$ at $a$.
+
+Set $u_0=\lceil h\rceil$. In a small fixed neighborhood of $a$ in proportions, the log ratio has derivative
+\[
+\sum_{i=1}^k\left(\frac1{m-u+i}-\frac1{u+i}\right)
+\asymp_a k/m .
+\]
+The excess at $u_0+1$ is at least a constant times $k R(u_0+1)/m$. At $u_0+j$ within the neighborhood the excess is at most $C_a k(j+1)R(u_0+j)/m$ by $1-e^{-z}\le z$ for $z\ge0$. Outside the neighborhood to the right, the same bound follows from the trivial bound $R(u_0+j)$ after increasing the constant. The ratio $R(u+1)/R(u)=(m+k-u)/(u+k+1)$ tends to $(1-a)/a$ at $u_0$ and decreases thereafter. Summing the geometric bound and using symmetry gives
+\[
+E_{m,k}\asymp_a \frac{k}{m}R(u_0)
+\asymp_a k m^{-3/2}\exp[-mD(h/m\Vert 1/2)] .
+\]
+The last comparison uses $R(u_0)/p_m(u_0)=\exp(O_a(k/m))$, Stirling's formula and rounding $h$ by less than one. This proves the exponential rate for $r=o(m)$ and \eqref{eq:r14} for fixed $r$. The two invalid endpoints of $R$ also give strict positivity for every finite $m$.
+\end{proof}
+
+\begin{thebibliography}{99}
+\small
+
+\bibitem{r15}
+B.~Axelrod, S.~Garg, Y.~Han, V.~Sharan, and G.~Valiant.
+\href{https://doi.org/10.1214/24-AOS2444}{On the statistical complexity of sample amplification}.
+\emph{Annals of Statistics} \textbf{52} (2024), 2767--2790.
+
+\bibitem{l7}
+N.~Bertschinger and J.~Rauh.
+\href{https://doi.org/10.1109/ISIT.2014.6875280}{The Blackwell relation defines no lattice}.
+In \emph{Proceedings of the IEEE International Symposium on Information Theory} (2014), 2479--2483.
+
+\bibitem{l5}
+N.~Bertschinger, J.~Rauh, E.~Olbrich, J.~Jost, and N.~Ay.
+\href{https://doi.org/10.3390/e16042161}{Quantifying unique information}.
+\emph{Entropy} \textbf{16} (2014), 2161--2183.
+
+\bibitem{r2}
+A.~W.~Bloedel and W.~Zhong.
+\href{https://gtcenter.org/wp-content/uploads/2022/03/Bloedel_Zhong_StonyBrook22.pdf}{The cost of optimally acquired information}.
+Working paper, 24 June 2021.
+
+\bibitem{r3}
+A.~W.~Bloedel and W.~Zhong.
+The cost of optimally acquired information.
+\href{https://arxiv.org/abs/2511.05466v1}{arXiv:2511.05466v1} (2025).
+
+\bibitem{r11}
+M.~Bowles and N.~Ghoussoub.
+Mather measures and ergodic properties of Kantorovich operators associated to general mass transfers.
+\href{https://arxiv.org/abs/1905.05793v2}{arXiv:1905.05793v2} (2019).
+
+\bibitem{r9}
+H.~de Oliveira, T.~Denti, M.~Mihm, and K.~Ozbek.
+\href{https://doi.org/10.3982/TE2302}{Rationally inattentive preferences and hidden information costs}.
+\emph{Theoretical Economics} \textbf{12} (2017), 621--654.
+
+\bibitem{r10}
+T.~Denti, M.~Marinacci, and A.~Rustichini.
+\href{https://doi.org/10.1257/aer.20210879}{Experimental cost of information}.
+\emph{American Economic Review} \textbf{112} (2022), 3106--3123.
+\href{https://users.econ.umn.edu/~rusti001/Research/TheoryDecision/Experimental_cost.pdf}{May 2022 manuscript}.
+
+\bibitem{r14}
+M.~U.~Farooq, T.~Fritz, E.~Haapasalo, and M.~Tomamichel.
+\href{https://doi.org/10.1109/TIT.2024.3352088}{Matrix majorization in large samples}.
+\emph{IEEE Transactions on Information Theory} \textbf{70} (2024), 3118--3144.
+
+\bibitem{r7}
+T.~Fritz.
+\href{https://doi.org/10.1017/S0960129515000444}{Resource convertibility and ordered commutative monoids}.
+\emph{Mathematical Structures in Computer Science} \textbf{27} (2017), 850--938.
+
+\bibitem{r16}
+B.~Jourdain and G.~Pag\`es.
+\href{https://doi.org/10.30757/ALEA.v19-01}{Quantization and martingale couplings}.
+\emph{ALEA, Latin American Journal of Probability and Mathematical Statistics} \textbf{19} (2022), 1--22.
+
+\bibitem{r13}
+P.~Lipka-Bartosik, C.~T.~Chubb, J.~M.~Renes, M.~Tomamichel, and K.~Korzekwa.
+\href{https://doi.org/10.1103/PRXQuantum.5.020335}{Quantum dichotomies and coherent thermodynamics beyond first-order asymptotics}.
+\emph{PRX Quantum} \textbf{5} (2024), 020335.
+
+\bibitem{l8}
+A.~Neyman.
+\href{https://doi.org/10.1007/s10959-012-0447-y}{The maximal variation of martingales of probabilities and repeated games with incomplete information}.
+\emph{Journal of Theoretical Probability} \textbf{26} (2013), 557--567.
+
+\bibitem{rag}
+M.~Raginsky.
+\href{https://doi.org/10.1109/ISIT.2011.6033729}{Shannon meets Blackwell and Le Cam: channels, codes, and statistical experiments}.
+In \emph{Proceedings of the IEEE International Symposium on Information Theory} (2011), 1220--1224.
+
+\bibitem{coarse}
+J.~Rauh, P.~K.~Banerjee, E.~Olbrich, J.~Jost, N.~Bertschinger, and D.~Wolpert.
+\href{https://doi.org/10.3390/e19100527}{Coarse-graining and the Blackwell order}.
+\emph{Entropy} \textbf{19} (2017), 527.
+
+\bibitem{l6}
+J.~Rauh, P.~K.~Banerjee, E.~Olbrich, and J.~Jost.
+\href{https://doi.org/10.1109/ISIT.2019.8849550}{Unique information and secret key decompositions}.
+In \emph{Proceedings of the IEEE International Symposium on Information Theory} (2019), 3042--3046.
+
+\bibitem{r12}
+J.~M.~Renes.
+\href{https://doi.org/10.1063/1.4972295}{Relative submajorization and its use in quantum resource theories}.
+\emph{Journal of Mathematical Physics} \textbf{57} (2016), 122202.
+
+\bibitem{r6}
+W.~Roth.
+\href{https://doi.org/10.1017/S1446788700001609}{Hahn--Banach type theorems for locally convex cones}.
+\emph{Journal of the Australian Mathematical Society, Series A} \textbf{68} (2000), 104--125.
+
+\bibitem{r4}
+Yifan Zhu.
+\emph{A Representation Theorem for Sequential Information Costs}.
+Companion preprint. \href{https://github.com/EvanZhu0721/a-mathematical-theory-of-generation/blob/94c1fd406c7e444dbd87a52d5898baf76deba6fc/open/sequential-information-costs/supports.pdf}{Earlier working paper}.
+
+\bibitem{r1}
+Yifan Zhu.
+\emph{The Acuity of Exact Generation}.
+Companion preprint.
+
+\end{thebibliography}
+
+\end{document}

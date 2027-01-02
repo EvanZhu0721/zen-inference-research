@@ -1,0 +1,375 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[hmargin=26mm,vmargin=25mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks,pdftitle={Critical Exponents in Generation and Batched Bandits},pdfauthor={Yifan Zhu}]{hyperref}
+\newtheorem{theorem}{Theorem}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\title{Critical Exponents in Generation\\and Batched Bandits}
+\author{Yifan Zhu\thanks{Preprint. AI systems assisted with derivations, checking and parts of the writing.}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+The powers \(2/3,4/7,8/15,\ldots\) occur both in the query savings attainable near an exact sampling threshold and in the regret of decisions made in batches. We give a variational explanation that also predicts how the leading constants change under unequal costs. A finite polyhedral projection reduces the sampling problem to a sequence of homogeneous optimization problems linked by their masses. For a symmetric Gaussian decision problem the identical exponents and cost sensitivities follow from a different objective on the same sequence. We then use unequal allocations in opposite directions for stochastic bandits. For a fixed number of arms, mean gaps at most one and a bounded central moment of order \(1 < p \leq 2\), the minimax expected regret is of order \(T^{(1 - a)/\left( 1 - a^{M} \right)}\), \(a = 1 - 1/p\), uniformly over the number \(M\) of batches. The lower bound allows adaptive batch boundaries. For growing arm counts we give matching bounds in a specified range, including all horizons for two batches.
+\end{abstract}
+
+\section{A quantitative question}
+
+Suppose that a decision problem has three stages. At leading order, doubling the weight of the middle stage multiplies the optimal value by
+\[2^{2/7} = 1.21901365\ldots\]
+in each of two experiments below. In the first experiment a sampler can inspect its input after every decision. Three groups of inputs emerge from the constraints that fix its output probabilities. In the second experiment a learner chooses three batches of actions, receiving observations only between batches. The sampler faces a quadratic constraint on its changes to output probabilities. The learner faces Gaussian uncertainty about a sign.
+
+The matching factor is a more specific prediction than the common power \(4/7\). It holds despite a difference in how the costs of the three stages combine. In generation a linear term is added to a Euclidean norm. In the Gaussian experiment the largest of three terms determines the limit. We first identify the part of the optimization that survives this difference. We then use it to design a policy and a lower bound for ordinary stochastic bandits, where the sampling decisions themselves affect what can be estimated.
+
+\subsection{Prior work and scope}
+
+Perchet, Rigollet, Chassang and Snowberg \cite[Table 1 and Theorems 3--4]{item1} derived the two-arm powers. Gao, Han, Ren and Zhou \cite[\S{}2.1]{item2} explicitly use the square-root recursion, and prove a lower bound allowing adaptive grids. Simchi-Levi and Xu \cite{item3} obtain the same powers from a switch constraint. Other contraction exponents already appear for Gaussian process optimization \cite{item4}, nonparametric contextual bandits \cite[Eq. (9)]{item5} and heavy-tailed rewards \cite[Eq. (3.1)]{item6}. We use this established family. The elementary product identity below is a one-constraint geometric program. Iterated square roots are also classical in error bounds for conic feasibility \cite{item7,item8}.
+
+Our starting point is the hierarchy of critical budgets and the block limit in \cite{item9}. A companion note \cite{item10} derives the intermediate scales and the quadratic coefficient. We give a separate derivation of the one-copy asymptotics. It allows general powers and unequal weights and yields an exact formula for the response of the leading coefficient. The block theorem of \cite{item9} gives the interpretation in terms of whole-block total variation.
+
+Our bandit bounds are for expected regret. The policy uses fresh batch estimates and inverse weights, related to FALCON+ \cite[Algorithm 2]{item11}. Its state is a decaying measure of evidence against each arm. The proof controls its moment even if a good arm was previously sampled very little. The lower bound uses the crossing argument of \cite{item2,item5,item6} with unequal crossing probabilities, a common reference distribution, and a separate comparison for the last observed batch. We state the gap and moment conventions explicitly since they affect the dependence on the number of arms.
+
+\section{Optimization along a path}
+
+Fix \(M \geq 1\) and \(0 < a < 1\). Write
+\begin{equation}\label{eq:weights}
+S_{j} = \sum_{l = 0}^{j - 1}a^{l},\quad\beta = \frac{1}{S_{M}},\quad\theta_{j} = \beta a^{M - j}\quad(1 \leq j \leq M).
+\end{equation}
+The \(\theta_{j}\) sum to one. For positive sizes \(u_{0} = 1,u_{M} = T\) and coefficients \(c_{j} > 0\) define \(z_{j} = c_{j}u_{j}/u_{j - 1}^{a}\). Let \(F\) be a continuous, positively homogeneous function of degree one on the nonnegative orthant, positive away from zero.
+
+\begin{theorem}[Eliminating the intermediate sizes]
+With \(A_{F} = \left( \max_{F(z) = 1}\prod_{j}z_{j}^{\theta_{j}} \right)^{- 1}\),
+\begin{equation}\label{eq:path}
+\min\limits_{u_{1},\ldots,u_{M - 1} > 0}F(z) = A_{F}T^{\beta}\prod_{j = 1}^{M}c_{j}^{\theta_{j}}.
+\end{equation}
+Every choice within a fixed factor of the minimum has \(u_{j} = \Theta(T^{\beta S_{j}})\) for fixed \(M,a,c,F\).
+\end{theorem}
+
+\noindent\textit{Proof.} Raising each equation defining \(z_{j}\) to the power \(\theta_{j}\) and multiplying cancels every interior size since \(\theta_{j} = a\theta_{j + 1}\). Conversely the product equality determines the correct last size when we reconstruct the sizes from left to right. The section \(F = 1\) is compact, and the product vanishes on its boundary in the coordinate planes. This proves \eqref{eq:path}. Under a fixed factor bound every \(z_{j}/T^{\beta}\) is bounded above, and hence bounded below by the product equality. Recursion proves the last assertion. \hfill\(\square\)
+
+For the maximum objective, \(A_{F} = 1\) and the optimal terms are equal. For the sum, \(A_{F} = \exp(H(\theta))\) with \(H(\theta) = - \sum_{j}\theta_{j}\log\theta_{j}\), and the terms are proportional to \(\theta_{j}\). If \(a \leq 1/2\), then \(H(\theta) \leq \log 4\). For example, comparison with the geometric probabilities \(2^{- l - 1}\) for \(l = M - j \geq 0\) gives this bound since \(\sum_{j}(M - j)\theta_{j} \leq 1\).
+
+The expression used in generation is, for \(M \geq 2\) and \(p = 1/(1 - a)\),
+\begin{equation}\label{eq:norm}
+F_{p}(z) = z_{1} + \left( \sum_{j = 2}^{M}z_{j}^{p} \right)^{1/p}.
+\end{equation}
+Maximizing the product at \(F_{p} = 1\) first distributes the tail powers in proportion to their weights, then divides the unit between the first term and the tail. The unique maximizing vector is
+\begin{equation}\label{eq:alloc}
+z_{1}^{\ast} = \theta_{1},\quad z_{j}^{\ast} = \left( 1 - \theta_{1} \right)^{a}\theta_{j}^{1/p}\quad(j \geq 2).
+\end{equation}
+The objective affects this vector and the unweighted constant. Its effect cancels in the ratio of the two optimized values when the coefficients change.
+
+
+\section{How a sampling problem produces a path}
+
+Let \(X\) and \(Y\) be finite. An unknown \(x \in X\) determines the required law \(P_{x}\) on \(Y\). A finite separating family of deterministic unit-cost queries is available. A randomized sampler may choose queries adaptively and returns one sample. Condition on its randomness and retain only queries that split the remaining candidates. This gives mixtures of finitely many trees. Let \(\Lambda\) be the simplex of mixtures whose answers lie in \(\operatorname{supp}P_{x}\) at every \(x\). Write \(A_{x}\) for the law and \(c_{x}(A)\) for the expected number of queries at \(x\). Define
+\[G = \min\limits_{A \in \Lambda:A = P}\max\limits_{x}c_{x}(A),\quad g_{x}(A) = G - c_{x}(A),\]
+\[\left( r_{x}(A) \right)_{y} = \frac{A_{x}(y) - P_{x}(y)}{\sqrt{P_{x}(y)}}\quad\left( P_{x}(y) > 0 \right).\]
+Thus \(\left\| r_{x} \right\|^{2}\) is the chi-squared divergence. In this section \(\left\| \cdot \right\|\) denotes Euclidean length. We use only the affine dependence of \(g,r\) on the mixture and the finiteness of the polytope.
+
+Use indices beginning at one. Set \(R_{1} = X\). At step \(j\) consider the nonempty set
+\[Z_{j} = \{ A \in \Lambda:g \geq 0,r|_{R_{j}} = 0\}.\]
+Let \(R_{j + 1}\) consist of the inputs with \(g_{x} = 0\) throughout \(Z_{j}\). The sets decrease since the feasible sets increase. Assume the first empty set is \(R_{M + 1}\) with \(M \geq 2\). Then \(L_{j} = R_{j} \smallsetminus R_{j + 1}\) are nonempty disjoint layers. This is the finite drop case of \cite{item9} with \(d = M - 1\). Averaging witnesses in \(Z_{j}\) gives a sampler with strictly positive saving on all layers through \(j\).
+
+Take \(b \geq 2\), \(a = 1/b\) and \(p = b/(b - 1)\). Give layer \(j\) a positive saving weight \(k_{j}\) and a positive distortion weight \(h_{j}\). In row sums use \(k(x),h(x)\) for these weights. For \(T > 0\) let
+\begin{equation}\label{eq:W}
+W_{k,h}(T) = \min\limits_{m \geq 0,\sum_{x}m_{x} = T}\max\limits_{A \in \Lambda:\sum_{x}m_{x}h(x)\left\| r_{x} \right\|^{b} \leq 1}\sum_{x}m_{x}k(x)g_{x}.
+\end{equation}
+Here \(m/T\) is a prior. A single sampler is used in this average. In particular, individual savings can be negative. The weights in \eqref{eq:W} change the objective while preserving the observation rules. Write \(W\) for unit weights.
+
+\begin{theorem}[Leading constant and sensitivity]
+There is a positive finite constant \(C_{b}\) depending on the task such that
+\begin{equation}\label{eq:response}
+W_{k,h}(T) \sim C_{b}T^{\beta}\left( \prod_{j = 1}^{M}k_{j}^{\theta_{j}} \right)\left( \prod_{j = 1}^{M - 1}h_{j}^{- \theta_{j}} \right).
+\end{equation}
+For every prior attaining the minimum within a fixed factor, the total masses satisfy \(m\left( L_{j} \right) = \Theta(T^{\beta S_{j}})\). A formula for \(C_{b}\) is given below. The last distortion weight drops out of the leading term.
+\end{theorem}
+
+\subsection{An exact finite representation}
+
+First use unit weights. For a row vector array \(w\), set
+\[\Phi(m,w) = \max\limits_{A \in \Lambda}\left( m \cdot g(A) - \sum_{x}\langle w_{x},r_{x}(A)\rangle \right),\]
+\[D(m,w) = \left( \sum_{x}\frac{\left\| w_{x} \right\|^{p}}{m_{x}^{p - 1}} \right)^{1/p}.\]
+Use zero for a zero numerator over zero and infinity for any other zero denominator. Let \(\mathcal{C}\) be the polyhedral cone of triples \((s,m,w)\) with \(m \geq 0\) and \(s \geq \Phi(m,w)\). An exact sampler with \(g \geq 0\) gives \(s \geq 0\). Then
+\begin{equation}\label{eq:dual}
+W(T) = \min\limits_{(s,m,w) \in \mathcal{C},\sum m_{x} = T}\left( s + D(m,w) \right).
+\end{equation}
+Indeed for fixed \(m\) introduce a copy of the residual array on its positive rows, constrain this copy to the weighted unit ball in \eqref{eq:W} and dualize equality with the actual residual. Its support function is \(D\) by Hölder's inequality. Strong duality follows since an exact mixture has residual zero, and an arbitrarily small mixture with a relative interior point of \(\Lambda\) remains strictly feasible. Set \(w_{x} = 0\) on zero rows. Attainment follows by compactness on bounded sublevel sets, since \(\left\| w_{x} \right\| \leq Dm_{x}^{a}\). This proof invokes convexity for fixed \(m\) only.
+
+Use \(m_{j},w_{j}\) for restrictions to \(L_{j}\) and the sign \(<\) in a subscript for all earlier layers. Testing \(\Phi\) on the witness in \(Z_{j}\) gives
+\begin{equation}\label{eq:prop}
+c\sum_{i \leq j}m\left( L_{i} \right) \leq s + C\sum_{i < j}\sum_{x \in L_{i}}\left\| w_{x} \right\|
+\end{equation}
+with positive task constants. The last sum over earlier layers is at most \(D{m\left( X \smallsetminus R_{j} \right)}^{a}\). Thus \(s + D = O\left( T^{\beta} \right)\) forces \(m\left( L_{j} \right) = O\left( u_{j} \right)\), where \(u_{0} = 1\) and
+\[u_{j} = T^{\beta}u_{j - 1}^{a} = T^{\beta S_{j}}.\]
+It also forces \(w_{j} = O\left( u_{j + 1} \right)\) for \(j < M\). Since \(u_{M} = T\) and successive ratios tend to infinity, the last layer has mass asymptotic to \(T\). Applying \eqref{eq:prop} backwards gives the matching lower orders for every earlier layer. In detail, \(m\left( L_{j} \right) \geq c'u_{j}\) for \(j \geq 2\) forces \(m\left( X \smallsetminus R_{j} \right) \geq c''u_{j - 1}\), and all layers before \(j - 1\) together have smaller order.
+
+\subsection{A finite optimization formula}
+
+Define the following projections of \(\mathcal{C}\). The remaining coordinates vary subject to membership in \(\mathcal{C}\).
+\begin{equation}\label{eq:projections}
+\begin{aligned}
+\mathcal{C}_{1} & = \{\left( s,m_{1} \right):(s,m,w) \in \mathcal{C}\}, \\
+\mathcal{C}_{j} & = \{\left( w_{j - 1},m_{j} \right):(0,m,w) \in \mathcal{C},m_{< j} = 0,w_{< j - 1} = 0\}\ (2 \leq j \leq M).
+\end{aligned}
+\end{equation}
+All these cones are closed because they are polyhedral. Each admits a point with all displayed mass entries strictly positive. This is immediate for \(j = 1\). For \(x \in L_{j}\), \(j \geq 2\), maximize \(g_{x}\) on \(Z_{j - 1}\). The optimum is zero. Linear programming duality gives a triple in \(\mathcal{C}\) with \(s = 0\), \(m \geq \mathbf{e}_{x}\) and \(w_{< j - 1} = 0\), where \(\mathbf{e}_{x}\) is the unit vector. Indeed the multipliers of \(g \geq 0\) add to the objective coefficient and the equality multipliers vanish outside \(R_{j - 1}\). Testing the witness for \(Z_{j - 1}\) forces \(m_{< j} = 0\). Sum over \(x \in L_{j}\).
+
+Choose \(\left( s_{0},x_{1} \right) \in \mathcal{C}_{1}\) and \(\left( y_{j - 1},x_{j} \right) \in \mathcal{C}_{j}\) for \(j \geq 2\), with \(\sum_{x \in L_{M}}\left( x_{M} \right)_{x} = 1\). Here \(x_{j}\) denotes an array of masses. Minimize
+\begin{equation}\label{eq:limit}
+s_{0} + \left( \sum_{j = 1}^{M - 1}{D\left( x_{j},y_{j} \right)}^{p} \right)^{1/p}.
+\end{equation}
+We prove that this minimum equals \(\lim W(T)/T^{\beta}\).
+
+For the upper bound first suppose every mass entry is positive. Lift each projected point to any fixed triple of \(\mathcal{C}\), multiply the \(j\)th triple by \(u_{j}\), and add. Normalize by a common factor to make the mass \(T\). The factor tends to one. The triangular zero restrictions give
+\[s/u_{1} \rightarrow s_{0},\quad m_{j}/u_{j} \rightarrow x_{j},\quad w_{j}/u_{j + 1} \rightarrow y_{j}\quad(j < M),\]
+and \(m_{M}/T \rightarrow x_{M}\). Since \(u_{j + 1}/u_{j}^{a} = T^{\beta}\), the corresponding terms in \(D/T^{\beta}\) give exactly the tail in \eqref{eq:limit}. The remaining \(w_{M} = O(T)\) contributes at most \(O\left( T^{1 - a} \right)\) to \(D\), negligible since \(\beta > 1 - a\). To allow zero entries, interpolate first with a strictly positive tuple, normalized at the last layer, then let the interpolation weight decrease to zero. For finite objective the terms at a zero mass have zero residual multiplier, and their interpolated \(p\)th powers tend to zero. This proves an upper bound of order \(T^{\beta}\) and justifies using \eqref{eq:prop}.
+
+For the lower bound take minimizers of \eqref{eq:dual}. Pass to a common subsequence along a lower limit so that all the displayed normalized coordinates converge. For \(j \geq 2\) project the full cone onto
+\[\left( s,m_{< j},w_{< j - 1},w_{j - 1},m_{j} \right)\]
+and divide by \(u_{j}\). Every coordinate before the last pair tends to zero. Closedness of this projection gives a lift with these exact zeros. The limiting pair therefore belongs to \(\mathcal{C}_{j}\). This order of projection and passage to the limit is important, since later coordinates can diverge under this scaling. Projection onto \(\mathcal{C}_{1}\) is immediate. Lower semicontinuity of the perspective terms and omission of the nonnegative terminal term give \eqref{eq:limit} as a lower bound for the limit inferior. This also proves attainment.
+
+
+\subsection{Separation of sizes and shapes}
+
+By \eqref{eq:prop} applied to each lift, every layer has positive total mass at a finite optimizer of \eqref{eq:limit}. Write \(x_{j} = \ell_{j}v_{j}\) with \(v_{j}\) a probability vector on \(L_{j}\) and \(\ell_{0} = \ell_{M} = 1\). For fixed shapes define
+\[c_{1} = \min\limits_{\left( s,v_{1} \right) \in \mathcal{C}_{1}}s,\quad c_{j} = \min\limits_{\left( y,v_{j} \right) \in \mathcal{C}_{j}}D\left( v_{j - 1},y \right)\quad(j \geq 2).\]
+Allow infinite values. The minima at finite values exist by closedness and boundedness of the variables on sublevel sets. Testing \eqref{eq:prop} shows that finite \(c_{j}\) are bounded below by a positive constant, uniformly in the shapes. Indeed at \(j \geq 2\) the witness forces a positive lower bound on the sum of the row norms of \(y\). This sum is at most \(D\left( v_{j - 1},y \right)\).
+
+The optimized objective for these shapes and sizes is exactly \eqref{eq:norm} at \(z_{j} = c_{j}\ell_{j}/\ell_{j - 1}^{a}\). Theorem 1 with terminal size one now gives
+\begin{equation}\label{eq:constant}
+C_{b} = A_{F_{p}}\min\limits_{v_{1},\ldots,v_{M}}\prod_{j}c_{j}^{\theta_{j}}.
+\end{equation}
+With unequal weights use the same cone with mass variable \(m'_{x} = k(x)m_{x}\). The support function uses \(h(x)m_{x}\) in place of \(m_{x}\) in \(D\). Repeating the limit with the original masses, each normalized layer coefficient becomes \(k_{j}c_{j}\) divided, for \(j \geq 2\), by \(h_{j - 1}^{a}\). The shapes are unchanged. The identity \(a\theta_{j + 1} = \theta_{j}\) proves \eqref{eq:response} and \eqref{eq:prop} gives the mass assertion. \hfill\(\square\)
+
+For \(b = 2\) let \(J(\delta)\) be the maximum over priors of the minimum mean chi-squared divergence under a mean saving of at least \(\delta\). Directly from \eqref{eq:W},
+\[W(T) \geq T\delta\quad \Leftrightarrow \quad J(\delta) \leq 1/T.\]
+Consequently \(J(\delta) \sim C_{2}^{- q}\delta^{q}\) for \(q = 1/(1 - \beta)\). In the product problem of \cite[Theorem~5]{item9}, for arbitrary length-\(T\) input strings, one-coordinate queries, a hard query cap and whole-block total variation tolerance \(0 < \eta < 1\), this gives the minimum cap
+\[TG - C_{2}\left( 4\left( \Phi_{\mathrm{N}}^{- 1}\left( (1 + \eta)/2 \right) \right)^{2} \right)^{1/q}T^{\beta} + o\left( T^{\beta} \right),\]
+where \(\Phi_{N}\) denotes the standard normal distribution function. This block interpretation applies to the unweighted quadratic criterion. Varying the power tests the sensitivity of \eqref{eq:W}.
+
+\section{A Gaussian problem with the same cost sensitivities}
+
+For fixed \(M\) choose deterministic integer endpoints \(0 = t_{0} < t_{1} < \ldots < t_{M} = T\). An action \(A \in \{ - 1,1\}\) yields an independent reward with law \(\mathcal{N}(A\sigma\Delta,1)\), where \(\sigma \in \{ - 1,1\}\) and \(0 \leq \Delta \leq 1\) are unknown. Rewards become available at batch ends. A wrong action in batch \(j\) incurs loss \(k_{j}\Delta\) with fixed \(k_{j} > 0\). This is half the usual weighted mean regret. Denote the minimum worst expected loss by \(V_{k}(T)\), including optimization of the deterministic grid. Use \(a = 1/2\) in \eqref{eq:weights}.
+
+\begin{theorem}[Symmetric Gaussian experiment]
+For \(c_{1} = 1/2\) and \(c_{j} = \max_{x \geq 0}x\Phi_{\mathrm{N}}( - x)\) for \(j \geq 2\),
+\[V_{k}(T) \sim T^{\beta}\prod_{j = 1}^{M}\left( k_{j}c_{j} \right)^{\theta_{j}}.\]
+In particular the response to every fixed vector of positive weights agrees with that of quadratic generation with the same number of layers.
+\end{theorem}
+
+\noindent\textit{Proof.} Multiplying the reward by the chosen action produces independent observations of law \(\mathcal{N}(\sigma\Delta,1)\) for every policy. Under an equal prior on the signs, the best decision uses the sign of their sum, breaking ties uniformly. It works simultaneously for every \(\Delta\) and has equal risks at both signs. The exact risk on the grid is therefore
+\begin{equation}\label{eq:gauss}
+\max\limits_{0 \leq \Delta \leq 1}\sum_{j = 1}^{M}k_{j}\left( t_{j} - t_{j - 1} \right)\Delta\Phi_{\text{N }}\left( - \Delta\sqrt{t_{j - 1}} \right).
+\end{equation}
+Taking the grid of Theorem 1 for the maximum objective and rounding gives order \(T^{\beta}\). Conversely a grid of this order must have \(t_{1} = O\left( T^{\beta} \right)\) and \(\left( t_{j} - t_{j - 1} \right)/\sqrt{t_{j - 1}} = O\left( T^{\beta} \right)\) by testing \(\Delta = 1\) and \(\Delta = 1/\sqrt{t_{j - 1}}\). Thus \(t_{j}/\sqrt{t_{j - 1}} = O\left( T^{\beta} \right)\) for \(j \geq 2\), since \(\sqrt{T} = O\left( T^{\beta} \right)\). The product identity forces \(t_{j} = \Theta(T^{\beta S_{j}})\), so successive endpoints separate.
+
+Uniformly along such sequences of grids, \eqref{eq:gauss} differs from the largest individual maximum by \(o\left( T^{\beta} \right)\). To see this, take a maximizing gap and a subsequence on which all scaled gaps \(\Delta\sqrt{t_{j - 1}}\), \(j \geq 2\), have limits in the extended half-line. At most one has a positive finite limit. All others contribute negligibly because \(x\Phi_{\mathrm{N}}( - x)\) vanishes at both ends. If the first term is nonnegligible, \(\Delta\) stays bounded away from zero and all later terms vanish after normalization. The result follows by the subsequence criterion. Replacing batch lengths by endpoints in the individual maxima now incurs relative error \(o(1)\). Theorem 1 for the maximum and rounding the optimizing endpoints prove the claim. \hfill\(\square\)
+
+The Gaussian model isolates the effect of the batch restriction. Every observation carries the same information whatever the action. The next problem drops this symmetry. Theorem 4 gives matching rates for the ranges of arm and batch counts specified there.
+
+
+\section{Stochastic bandits with a moment constraint}
+
+Let \(K \geq 2\) denote the number of arms. The reward streams are mutually independent. Arm \(i\) yields i.i.d.\ rewards with mean \(\mu_{i}\). Write \(\Delta_{i} = \max_{l}\mu_{l} - \mu_{i}\). Assume
+\[0 \leq \Delta_{i} \leq 1,\quad\mathbb{E}\left| {X_{i} - \mu_{i}} \right|^{p} \leq 1,\quad 1 < p \leq 2.\]
+A policy selects the length and actions of a batch before observing any of its rewards. It may use all earlier observations and a random seed. At most \(M\) batches are allowed in \(T\) pulls. The loss is the expected sum of the gaps of the chosen arms. Write \(\mathcal{R}^{\ast}\) for the infimum of its worst-case value. Use \(a = 1 - 1/p\), \(L = \log(eK)\) with natural logarithms, \(U = KL\), and \eqref{eq:weights}.
+
+\begin{theorem}[Uniform bounds]
+There are absolute constants \(c,C > 0\) such that
+\begin{equation}\label{eq:mainrate}
+c\min(T,K^{1 - \beta}T^{\beta}) \leq \mathcal{R}^{\ast} \leq C\min(T,U^{1 - \beta}T^{\beta}).
+\end{equation}
+A deterministic grid suffices for the upper bound. The lower bound allows adaptive grids. The stronger lower bound \(c\min(T,U^{1 - \beta}T^{\beta})\) holds for \(M \leq 2\), and for \(M \geq 3\) whenever
+\begin{equation}\label{eq:separate}
+T \geq U,\quad(T/U)^{\beta a^{M - 2}} \geq L.
+\end{equation}
+For \(p = 2\) the lower bounds already hold for Gaussian rewards of variance one.
+\end{theorem}
+
+For fixed \(K\) the two bounds in \eqref{eq:mainrate} match with constants independent of \(T,M\). With growing \(K\), condition \eqref{eq:separate} distinguishes the range in which the proof recovers the full logarithmic dependence.
+
+\subsection{An allocation rule using fresh estimates}
+
+Let \(l\) be the smallest odd integer at least \(\max(5,\log_{2}K)\). Put \(U' = Kl\). Maintain a number \(Q_{i} \geq 1\) for each arm, initially one. In a batch of length \(B\) give arm \(i\) exactly \(\left\lfloor {B/\left( KQ_{i} \right)} \right\rfloor\) preliminary pulls. Give all remaining pulls to an arm minimizing \(Q_{i}\). Denote the final counts by \(n_{i}\) and let \(m_{i} = \left\lfloor {n_{i}/l} \right\rfloor\).
+
+When \(m_{i} > 0\), take the median \({\hat{\mu}}_{i}\) of the averages of \(l\) disjoint groups of \(m_{i}\) new observations of arm \(i\). Ignore unused samples. Update all arms simultaneously by
+\begin{equation}\label{eq:policy}
+Q'_{i} = \max\Bigl\{ 1,Q_{i}/2,\max\limits_{j:m_{i}m_{j} > 0}\left\lbrack {\min(m_{i},m_{j})}^{a}\left( {\hat{\mu}}_{j} - {\hat{\mu}}_{i} \right)_{+} \right\rbrack^{p}\Bigr\}.
+\end{equation}
+An empty inner maximum is zero. Only the numbers \(Q'_{i}\) pass to the next batch. Discounting the old evidence prevents an early misleading estimate from permanently excluding an arm.
+
+\textit{Estimation error.} Given past data and allocations, set \(Z = \max_{i:m_{i} > 0}m_{i}^{a}\left| {{\hat{\mu}}_{i} - \mu_{i}} \right|\), again using zero for an empty maximum. Then \(\mathbb{E}\left\lbrack Z^{p} \right\rbrack\) is bounded by an absolute constant, even conditionally. Indeed the mean of \(m\) new samples has centered \(p\)th moment at most \(4m^{1 - p}\). Subtract an independent copy by Jensen's inequality, insert independent random signs by symmetry, and bound the conditional \(p\)th moment of the signed sum by the \(p/2\) power of the sum of squares. Subadditivity of this power bounds the result by the sum of the \(p\)th powers, proving the claim. Each group exceeds the normalized \(p\)th power threshold \(64u\) with probability at most \(1/(16u)\). A median requires at least half the groups to err. A union bound over subsets and arms gives
+\[\mathbb{P}(Z^{p} > 64u) \leq K2^{- l}u^{- l/2}\quad(u \geq 1),\]
+which is integrable uniformly in \(l\). For a fixed optimal arm \(\star\), \eqref{eq:policy} implies \(Q'_{\star} \leq 1 + Q_{\star}/2 + 4Z^{p}\). Hence \(\sup_{j}\mathbb{E}Q_{\star} < \infty\) with an absolute bound through any number of batches.
+
+\textit{The cost of the next batch.} Write \(H = \max(Q_{i},Q_{\star})\) and \(m = \min(m_{i},m_{\star})\). The rounding rule implies \(m \geq \left\lfloor {B/(U'H)} \right\rfloor\). If \(m = 0\), use \(\Delta_{i} \leq 1\). Otherwise \(B/U' \leq 2mH\) and comparison with the optimal arm gives \(m^a\Delta_i\leq(Q'_i)^{1/p}+2Z\). In either case
+\begin{equation}\label{eq:control}
+\Delta_{i}(B/U')^{a} \leq C\left( Q'_{i} + Q_{\star} + Z^{p} \right).
+\end{equation}
+Indeed \(Q_{i} \leq 2Q'_{i}\) and \(a + 1/p = 1\). Divide by \(KQ'_{i}\) and sum to bound the preliminary pulls per unit of the next batch. For the remaining pulls use \(\min_{i}Q'_{i} \leq Q'_{\star}\). Taking expectations shows that for deterministic lengths \(B,B'\) the next batch costs at most
+\[CB'\min(1,(U'/B)^{a}).\]
+No event requiring simultaneous accuracy over the horizon is used.
+
+\textit{Choosing the sizes.} The first batch costs at most its length. For \(T \geq U'\) apply Theorem 1 with the sum objective, unit coefficients and terminal size \(T/U'\). Its optimizer has
+\[u_j=D\theta_j u_{j-1}^a,\qquad u_0=1,\qquad D=\exp(H(\theta))\left(T/U^\prime\right)^\beta.\]
+Skip an initial segment with \(u_{j} < 1\). Once the sequence first reaches one it increases, since the factors \(D\theta_{j}\) increase and the first crossing has \(u_{j} \geq u_{j - 1}\). Use lengths \(\left\lceil {U'u_{j}} \right\rceil\) thereafter, stopping at \(T\). The final planned size alone is at least \(T\). At the first retained index \(u_{j} \leq D\theta_{j}\). At each later index the preceding batch was untruncated. The expected costs thus sum to at most \(CU'D\sum_{j}\theta_{j}\). Since \(\exp(H(\theta)) \leq 4\) and \(U'\) is comparable to \(U\), this proves the upper bound. For \(T < U'\) use the trivial cap \(T\), adjusting the absolute constant.
+
+
+\subsection{A lower bound with adaptive endpoints}
+
+The lower bound can be stated more precisely by an implicit recursion. Take \(x_{- 1} = x_{0} = 0\) and choose \(r > 0\) so that
+\begin{equation}\label{eq:implicit}
+x_{j} = r{\max(1,x_{j - 1}/L,x_{j - 2})}^{a}\quad(1 \leq j \leq M),\quad x_{M} = T/K.
+\end{equation}
+Existence and uniqueness follow from continuity and strict increase in \(r\). We will prove \(\mathcal{R}^{\ast} \geq cKr\). This form retains both the information from the last observed batch and the information from all earlier batches.
+
+Pad any policy with empty batches at the end. Write \(\tau_{j}\) for its cumulative number of pulls through batch \(j\), with \(\tau_{0} = 0\). Set
+\[\eta_{j} = 2^{j - M},\quad t_{j} = K\eta_{j}^{- 6}x_{j},\quad t_{0} = t_{- 1} = 0.\]
+The argument allows arbitrary threshold orderings. Since \(t_{M} = T\), the events
+\[A_{j} = \{\tau_{i} < t_{i}\text{  for  }1 \leq i < j,\quad\tau_{j} \geq t_{j}\}\]
+partition all paths. These events are determined before observing the rewards of batch \(j\). Write
+\[D_{j} = \max(1,t_{j - 1}/(KL),t_{j - 2}/K),\quad\rho_{j} = c_{0}\eta_{j}^{3}/D_{j}\]
+for a sufficiently small absolute \(c_{0} > 0\). From \eqref{eq:implicit} and \(\eta_{j - 2} = \eta_{j}/4\) when \(j \geq 3\),
+\begin{equation}\label{eq:boost}
+t_{j}D_{j}^{- a} \geq 4^{- 6a}Kr\eta_{j}^{- 6 + 6a}.
+\end{equation}
+The same inequality holds for the first two indices by omitting absent terms.
+
+\textit{One reference law for every crossing.} Under the reference law \(\mathbb{P}_{0}\), all arms have the same distribution. With probability \(\rho_{j}\) an observation has label \(j\) and value \(\pm b_{j}\) with equal signs, where
+\[b_j=\frac18\left(\frac{\eta_j}{\rho_j}\right)^{1/p}.\]
+The remaining mass is at zero. The probabilities fit since \(\sum\eta_{j} < 2\). Under \(\mathbb{P}_{i,j}\) only arm \(i\) changes. Conditional on label \(j\) it gives the positive sign with probability \(3/4\). The labels can be retained for comparisons of measures even if the learner sees only rewards. The raw \(p\)th moment is at most \(2/8^{p}\), hence the centered moment is at most one. The gap is
+\begin{equation}\label{eq:gap}
+\Delta = \frac{\rho_{j}b_{j}}{2} \geq c\eta_{j}^{1 + 2a}D_{j}^{- a},
+\end{equation}
+and is at most one. Both the one-observation \(\operatorname{KL}(P_{0} \parallel P_{1})\) and \(\chi^{2}\left( P_{1} \parallel P_{0} \right)\) for the changed arm are bounded by \(C\rho_{j}\), as follows immediately from the two conditional sign probabilities. For \(p = 2\) one can instead use \(\mathcal{N}(0,1)\) and \(\mathcal{N}(\sqrt{\rho_{j}},1)\). Both divergence bounds still hold, and the gap is at least the right side of \eqref{eq:gap} after an absolute change of constant.
+
+Fix \(j\) with \(\mathbb{P}_{0}\left( A_{j} \right) \geq \eta_{j}/2\), which exists by the partition. Write \(\eta = \eta_{j}\), \(A = A_{j}\) and let \(f_{i}\) be the fraction of arm \(i\) among all pulls planned through batch \(j\), defined arbitrarily as a probability vector when the planned total is zero. We claim
+\begin{equation}\label{eq:transfer}
+\frac{1}{K}\sum_{i}\mathbb{E}_{i,j}\left\lbrack \mathbf{1}_{A}\left( 1 - f_{i} \right) \right\rbrack \geq \eta/8.
+\end{equation}
+For \(j = 1\) the plan is independent of rewards and the left side is \((1 - 1/K)\mathbb{P}_{0}(A)\). Assume \(j \geq 2\).
+
+\textit{Earlier observations.} Simulate the policy through the plan for batch \(j\), stopping as soon as an earlier crossing is determined. On a stopped path the quantity in \eqref{eq:transfer} is zero. First replace all observations through batch \(j - 2\) by reference observations. There are at most \(t_{j - 2}\) such observations because crossing is checked before a batch is sampled. Under the replacement their law and the action rule are common to all alternatives. By the chain rule the divergence from this modified experiment to the true one, averaged over \(i\), is at most
+\[C\rho_{j}t_{j - 2}/K \leq Cc_{0}\eta^3.\]
+Indeed the counts of the changed arm sum over \(i\) to the total number of pulls under the common history law. Later conditional kernels agree. Pinsker's inequality and Jensen's inequality bound the average change in the expectations by \(C\sqrt{c_{0}}\eta\).
+
+\textit{Last observed batch.} Condition on the common history and the entire random seed. If the experiment continues, the counts \(n_{i}\) in batch \(j - 1\) are fixed and their sum is below \(t_{j - 1}\). For the alternatives with
+\[n_{i} > 128t_{j - 1}/(K\eta)\]
+use the reference distribution for this batch as well. Their fraction is at most \(\eta/128\). For each remaining alternative the conditional likelihood ratio \(Z_{i}\) against the reference law depends only on the observations of arm \(i\) in this batch. Set \(Z_{i} = 1\) for the discarded alternatives. These ratios are independent under the conditional reference law, have mean one and variance bounded by
+\[V = \exp(C_{1}c_{0}\eta^{2}L) - 1.\]
+This follows by multiplication of the one-sample second moments. For small enough \(c_{0}\), \(V/K \leq C_{2}c_{0}\eta^{2}\) uniformly for \(K \geq 2\), using \(\exp(u) - 1 \leq u\exp(u)\) and \(\sup_{K \geq 2}L\sqrt{eK}/K < \infty\).
+
+The event \(A\) and the fractions \(f_{i}\) may depend on the whole batch. The absolute change from the all-reference average is bounded by
+\[\frac{1}{K}\mathbb{E}_{0}\left| {\sum_{i}\left( Z_{i} - 1 \right)} \right| + \frac{1}{K}\mathbb{E}_{0}\sqrt{\sum_{i}\left( Z_{i} - 1 \right)^{2}} \leq 2\sqrt{V/K}.\]
+The first term uses independence. The second uses \(\sum f_{i}^{2} \leq 1\) and therefore permits arbitrary dependence of the plan on the data. The reference average is \((1 - 1/K)\mathbb{P}_{0}(A) \geq \eta/4\). Choosing \(c_{0}\) small enough proves \eqref{eq:transfer}.
+
+On \(A\) the regret accumulated through the planned batch is at least \(t_{j}\Delta(1 - f_{i})\) in mean-gap units. By \eqref{eq:boost}, \eqref{eq:gap} and \eqref{eq:transfer}, some alternative thus has expected regret at least
+\[ct_{j}D_{j}^{- a}\eta^{2 + 2a} \geq c'Kr\eta^{- 4 + 8a} \geq c'Kr,\]
+since \(a \leq 1/2\). The choice of exponent six provides slack for comparing experiments on events of small probability. The thresholds allocate more room to earlier crossings, whose influence on the terminal size decays geometrically.
+
+\subsection{Solving the recursion in the separated range}
+
+If \(T \leq K\), then \(r = T/K\). Otherwise \(r \geq 1\) and \(x_{j} \leq r^{S_{j}}\) by induction. This gives the first lower bound in \eqref{eq:mainrate}. For \(M = 1\) the answer has order \(T\). For \(M = 2\) one has \(x_{2} = r{\max(1,r/L)}^{a}\), yielding the stronger bound at every horizon.
+
+For \(M \geq 3\) in \eqref{eq:separate} put \(N = T/U\). The solution is
+\[r = LN^{\beta},\quad x_{j} = LN^{\beta S_{j}}\quad(1 \leq j \leq M).\]
+Indeed \(x_{j - 1}/L \geq x_{j - 2}\) for \(j \geq 3\) follows from \(N^{\beta a^{j - 2}} \geq L\). Substitution proves the claim and completes Theorem 4. \hfill\(\square\)
+
+
+\section{Testing the predicted constants}
+
+Consider the seven vertices of a complete binary tree of height two. Each nonroot subtree is a possible membership query. At depths zero, one and two the target probabilities of answering one are \(1/4,3/4,5/8\). This is the height-two example of \cite[Proposition~4]{item9}. For completeness we derive the three coefficients by independent linear inequalities.
+
+Let \(d_{i}\) be the depth-\(i\) average of the change in answer probability. Use \(g_{i}\) in this section for the depth-\(i\) average of one minus the query count. Every sampler satisfies
+\begin{equation}\label{eq:cert}
+\begin{aligned}
+g_{0} & \leq 2d_{0} - 2d_{1}, \\
+g_{1} & \leq 3d_{0}/2 - 7d_{1}/2 + 2d_{2}, \\
+g_{2} + g_{0}/4 & \leq 1/16 + 2d_{0} - 7d_{1}/2 + 3d_{2}/2.
+\end{aligned}
+\end{equation}
+Here is a short reproducible verification. For an inequality \(\alpha \cdot g \leq s + z \cdot d\) put \(a(C) = \sum_{v \in C}\alpha_{i(v)}2^{- i(v)}\) for vertex depths \(i(v)\) and define \(b(C)\) similarly from \(z\). On candidate sets compute
+\[V(C) = \max(0, - b(C),\max\limits_{C = C' \cup C''}\left( V(C') + V(C'') - a(C) \right)),\]
+where the last maximum runs over nontrivial splits by the available queries and is omitted at singletons. The first two choices answer zero or one. Recursion gives the maximum of the linear functional over every reduced tree. For all three rows \(V(X) + \sum_{i}\alpha_{i} + \sum_{i}z_{i}P(i) - s = 0\). The script \texttt{bounds.py} evaluates these equalities exactly on 37 sets.
+
+To see attainment, inspect the two children of the root in random order with probability \(1/2\), stopping at a hit. With the remaining unconditional probabilities \(1/4\) each answer zero or one without a query. A failed search returns zero. After a hit answer one, except that with probability \(1/4\) the two children of the new vertex are searched in random order. In that search a hit returns zero and a failure returns one. This realizes all rows and has savings \((0,0,1/16)\). Stopping after the first search realizes the first two depths with savings \((0,1/4,1/4)\). The root alone can be sampled for free. Together with \eqref{eq:cert} these facts give \(G = 1\) and the successive layers in order of decreasing depth.
+
+Averaging the lifted certificates over depth-preserving symmetries and applying \eqref{eq:cert} gives the unit-shape coefficients
+\[c_{1} = 1/16,\quad c_{2} = 2\sqrt{15/64},\quad c_{3} = 2\sqrt{3/16}.\]
+Indeed each row of \eqref{eq:cert} gives a feasible lift with uniform mass one on its designated layer, with residual coefficients multiplied by the corresponding standard deviations. For matching lower bounds test the first lift on the exact search, the second on the search stopped after one level, and the third on the free root law. Each test has its stated saving on the designated layer and zero saving on later layers. Only the immediately preceding layer can contribute a nonzero residual pairing, since earlier multipliers vanish. Its absolute standardized change is constant there. Hölder's inequality gives each lower bound for every shape. Thus \eqref{eq:constant} is explicit.
+
+For \(b = 3\) we have \(\theta = (1,3,9)/13\). Multiplying only the middle saving by two predicts \(2^{3/13}\). Changing saving weights to \((2,1/2,3)\) and distortion weights to \((1,9,1)\) predicts \((27/4)^{1/13}\). The terminal distortion coefficient has exponent zero. These predictions were recorded before the numerical checks.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Ratios to the unweighted value. Entries are rounded.}
+\medskip
+\begin{tabular}{lrr}
+\hline
+Experiment and change & Prediction & Evaluation\\
+\hline
+Gaussian, middle weight doubled & 1.219014 & 1.219014\\
+Tree, quadratic, middle weight doubled & 1.219014 & 1.219014\\
+Tree, cubic, middle weight doubled & 1.173460 & 1.173460\\
+Tree, cubic, both vectors changed & 1.158224 & 1.158224\\
+Tree, cubic, last distortion multiplied by nine & 1.000000 & 1.000000\\
+\hline
+\end{tabular}
+\end{table}
+
+The Gaussian calculation optimizes \eqref{eq:gauss} with real endpoints at \(T = 10^{56}\). The tree entries use analytical bounds evaluated at the mass parameter \(T = 10^{273}\) with 80 decimal digits of working precision. Both parameters enter scalar formulas. A direct conic calculation at much smaller masses gave slow convergence and some accuracy warnings. We give the separate bounding method next.
+
+\subsection{Finite checks by two different constructions}
+
+Write \(s = T^{\beta - 1}\). For the lower check, dualizing the distortion constraint in \eqref{eq:W} at a fixed prior and then taking the two infima in either order yields
+\begin{equation}\label{eq:finite}
+\frac{W_{k,h}(T)}{T^{\beta}} = \inf\limits_{\tau \geq 0}\Bigl\{\tau + \max\limits_{A \in \Lambda}\min\limits_{x}\left( k(x)g_{x}/s - \tau Th(x)\left\| r_{x} \right\|^{b} \right)\Bigr\}.
+\end{equation}
+The fixed-multiplier interchange is convex minimax on the prior and mixture simplices. To certify a lower bound \(V\) it suffices to consider \(0 \leq \tau \leq V\), by the exact sampler. Perturb the parent probability down by \(e_{1}\) and the leaf probability up by \(e_{2}\). Put
+\[A = k_{1}/16,\quad B = h_{1}/\sigma_{2}^{b},\quad C = 2k_{2},\quad D = h_{2}/\sigma_{1}^{b},\quad E = 2k_{3},\]
+where \(\sigma_{i}\) is the target standard deviation at depth \(i\). Choose
+\[e_{1} = s(V - \tau)/E,\quad e_{2} = s\left( V - \tau + \tau TDe_{1}^{b} \right)/C.\]
+When \(e_{1} + e_{2} \leq 0.04\) the perturbed sampler is feasible. Use search probabilities \(1/2 - e_{1}\) and \(1/8 - e_{1} - e_{2}\) along the path, the latter unconditional. Keep the immediate one probability at \(1/4\) and assign the remaining initial mass to zero. The savings at the three depths are at least \(2e_{1},2e_{2},1/16\), respectively. It remains to check
+\[sV + BT^{\beta}\left( \tau^{a}e_{2} \right)^{b} \leq A.\]
+The script bounds the two terms of \(\tau^{a}e_{2}\) separately by maximizing \(y^{i}(1 - y)^{j}\) on \(\lbrack 0,1\rbrack\), with \(y = \tau/V\). This suffices for every multiplier.
+
+For an upper check add the three rows of \eqref{eq:cert} with arbitrary positive multipliers. Divide the resulting saving coefficients by their corresponding \(k_{j}\) to obtain uniform masses within each depth, and normalize the whole inequality to total mass \(T\). The constant term plus the dual norm of the residual coefficients (using masses weighted by \(h_{j}\)) bounds \eqref{eq:W} from above. The search picks positive multipliers, each choice giving a valid upper bound. The resulting normalized bounds differ by less than \(10^{- 9}\) in these calculations. We verify \eqref{eq:cert} in exact rational arithmetic and evaluate the remaining expressions numerically at ordinary or high precision with standard rounding.
+
+\section{Limits of the correspondence}
+
+The common mathematical object is the product constraint after eliminating successive sizes. Its weights are the logarithmic sensitivities of the optimized value. The sizes have different origins. A flag of tight constraints determines them in generation, while delayed decisions determine them in the bandit model. Even in the symmetric Gaussian case, forcing equal batch lengths would give linear worst-case regret from the first batch for fixed \(M\). In generation the path calculation applies when the sequence of tight sets reaches the empty set.
+
+Theorem 4 leaves an intermediate regime for growing arm and batch counts. The extra term \(x_{j - 2}\) in \eqref{eq:implicit} measures how much information could already have been used to direct the preceding batch. Determining the optimal dependence on that information is a separate problem. The correspondence identifies the exponents and cost sensitivities in the two path models. The sharp constant for general stochastic bandits remains open here.
+
+\begin{thebibliography}{11}
+\small\raggedright
+\bibitem{item1} V. Perchet, P. Rigollet, S. Chassang and E. Snowberg (2016).
+\href{https://www.sylvainchassang.org/assets/papers/batched_bandits.pdf#page=13}{Batched bandit problems.} \emph{The Annals of Statistics} \textbf{44}, 660--689.
+
+\bibitem{item2} Z. Gao, Y. Han, Z. Ren and Z. Zhou (2019).
+\href{https://proceedings.neurips.cc/paper/2019/file/20f07591c6fcb220ffe637cda29bb3f6-Paper.pdf#page=4}{Batched multi-armed bandits problem.} \emph{NeurIPS} \textbf{32}, \S{}2.1 and Theorems 1--3.
+
+\bibitem{item3} D. Simchi-Levi and Y. Xu (2019).
+\href{https://proceedings.neurips.cc/paper_files/paper/2019/file/ae31ee951b4d4bfb5518e0fcdc064a83-Paper.pdf#page=5}{Phase transitions and cyclic phenomena in bandits with switching constraints.} \emph{NeurIPS} \textbf{32}, Algorithm 1.
+
+\bibitem{item4} Z. Li and J. Scarlett (2022).
+\href{https://proceedings.mlr.press/v151/li22a/li22a.pdf#page=5}{Gaussian process bandit optimization with few batches.} \emph{AISTATS}, PMLR \textbf{151}, Theorems 2--3.
+
+\bibitem{item5} R. Jiang and C. Ma. \href{https://arxiv.org/pdf/2402.17732v4#page=8}{Batched nonparametric contextual bandits.} arXiv:2402.17732v4, Eq. (9) and \S{}3.3.
+
+\bibitem{item6} Y. Guo, Y. Shu, G. Zhuo and T. Wang. \href{https://arxiv.org/pdf/2510.03798v3#page=7}{Batched bandits with heavy-tailed rewards.} arXiv:2510.03798v3, Eq. (3.1) and Theorems 1, 3 and 4.
+
+\bibitem{item7} J. F. Sturm (2000). \href{https://doi.org/10.1137/S1052623498338606}{Error bounds for linear matrix inequalities.} \emph{SIAM Journal on Optimization} \textbf{10}, 1228--1248.
+
+\bibitem{item8} B. F. Lourenço. \href{https://arxiv.org/pdf/1712.06221v2#page=23}{Amenable cones: error bounds without constraint qualifications.} arXiv:1712.06221v2, Theorems 35 and 37.
+
+\bibitem{item9} Y. Zhu. \emph{The Acuity of Exact Generation.} Companion preprint, Theorem 5 and Proposition 4.
+
+\bibitem{item10} Y. Zhu. \emph{Layer Masses and the Batched Bandit Grid.} Unpublished companion note, Theorems 1--3.
+
+\bibitem{item11} D. Simchi-Levi and Y. Xu. \href{https://arxiv.org/pdf/2003.12699#page=18}{Bypassing the monster: a faster and simpler optimal algorithm for contextual bandits under realizability.} arXiv:2003.12699, Algorithm 2.
+\end{thebibliography}
+\end{document}

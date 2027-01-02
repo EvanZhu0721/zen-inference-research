@@ -1,0 +1,1410 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[hmargin=26mm,vmargin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\clubpenalty=6000
+\widowpenalty=6000
+\usepackage[hidelinks,pdftitle={The Acuity of Exact Generation},pdfauthor={Yifan Zhu}]{hyperref}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\theoremstyle{definition}
+\newtheorem{defn}{Definition}
+\newtheorem{lem}{Lemma}
+\newtheorem{thm}{Theorem}
+\newtheorem{prop}{Proposition}
+\newtheorem{cor}{Corollary}
+\title{The Acuity of Exact Generation}
+\author{Yifan Zhu\thanks{Preprint. AI systems assisted with derivations, checking and parts of the writing.}}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A hidden input determines a probability law. How many observations of the input does it take to draw one exact sample? For finite alphabets and a separating family of deterministic unit-cost queries, we call the minimum worst-case expected query count the \emph{acuity} $G$. We construct an optimal sampler and characterize $G$ by comparing the value of the sample in every finite decision problem with the value of one query. A single uncertainty measure gives the exact comparison for every target precisely when one query identifies the input.
+
+For a string of $m$ inputs, each query addresses one coordinate and the target is the product of the prescribed laws. Under a hard cap of $\lfloor mR\rfloor$ queries, the minimum worst-case total variation error on the whole block tends exponentially to zero for $R>G$ and to one for $R<G$. At any fixed error in $(0,1)$, a finite sequence of linear programs determines whether the required budget is within $O(\sqrt m)$ of $mG$ or falls below it by order $m^{2^d/(2^{d+1}-1)}$ for an integer $d\ge1$. Every such exponent occurs with binary outputs. We derive the limiting error curve in each of these latter regimes and a Gaussian variational formula for fully revealing queries when $0<G<1$.
+\end{abstract}
+
+\section{Introduction}\label{intro}
+
+The question arose in the design of Zen, an inference engine. How much data must a processor read to generate one token? A sampler can sometimes decide what to emit after seeing only part of the data. To isolate this possibility, we specify which observations the sampler can make, charge one unit per observation and allow free computation between observations. The required output law must hold for each possible input.
+
+\subsection{Two draws from a hidden sign}
+
+A slip of paper bears a sign. Output a sign that agrees with it with probability $\frac{2}{3}$, whichever sign is hidden. We count each inspection of a slip as one query. With probability $\frac{1}{3}$ inspect the slip and copy the sign. Otherwise output either sign with equal probability. This procedure is optimal. Run any proposed sampler on both possible inputs with the same internal randomness. The outputs can differ only if the sampler inspects the slip. The probabilities of a positive output differ by $\frac{1}{3}$.
+
+Now ask for two signs, independent conditional on the hidden sign, with the same accuracy. Can the second answer be free? If the two true signs are instead written on separate slips and can vary separately, must we pay twice?
+
+Both conclusions hold. For the first, Table~\ref{pairs} expresses the desired joint laws in units of one ninth. The last row takes the smaller entry in each column. Its entries sum to six. With probability $\frac{6}{9}$, sample an output pair in proportion to this row without inspecting the slip. With the remaining probability, inspect it and output two copies of the sign. Given a plus, the chance of two pluses is $\frac{1+3}{9}=\frac{4}{9}$. Each row is the required product law, although the outputs always agree on runs that include an inspection. The one-output lower bound still applies.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Hidden sign & ${++}$ & ${+-}$ & ${-+}$ & ${--}$ \\\midrule
+$+$ & 4 & 2 & 2 & 1 \\
+$-$ & 1 & 2 & 2 & 4 \\
+Common mass & 1 & 2 & 2 & 1 \\
+\bottomrule
+\end{tabular}
+\caption{Two draws from the same input. Entries are probabilities multiplied by nine. The last row is the mass available before any query.}\label{pairs}
+\end{table}
+
+For separate slips, fix a pair of true signs and change only the first. Until the first slip is inspected, the two executions with common randomness agree, including on whether to inspect it. The first output marginal therefore forces an inspection of that slip with probability at least $\frac{1}{3}$. Changing only the second sign gives the same bound on the second inspection probability, at the very same input pair. Adding proves a lower bound of $\frac{2}{3}$ on the expected number of queries. Running the one-output procedure independently on the two slips attains it.
+
+These examples distinguish two kinds of freedom. The specification fixes every probability of an observable output, including the dependence between successive outputs. The sampler can still choose how to correlate its observations with that output. In the first experiment it uses a single inspection on exactly those runs for which copying twice supplies the residual mass in the table. The second experiment precludes such a saving because either input can change while all observations of the other stay fixed.
+
+\subsection{From one sample to a hard budget}
+
+Let $P_x$ be the distribution to be sampled at input $x$. Write $G_{\mathcal Q} (P)$ for the least expected number of queries, maximized over inputs, among samplers that realize every row $P_x$ exactly using a prescribed family ${\mathcal Q}$. We call this quantity the \emph{acuity} of $P$ relative to ${\mathcal Q}$. The recipient sees one sample drawn from the prescribed row.
+
+Our first result compares this operational quantity with the value of information. A statistician chooses an action to maximize expected payoff. For a given payoff function, compare the largest improvement obtainable from observing a sample from $P$ with the largest improvement obtainable from a single available query. Each improvement is maximized over initial beliefs about the input. The two maximizing beliefs may differ. Theorem~\ref{dual-thm} proves that an expected budget of $b$ on every input suffices if and only if the first improvement is at most $b$ times the second in every finite decision problem. The proof gives both a finite optimization problem for the sampler and a decision problem certifying any strict shortfall in the budget.
+
+Theorem~\ref{one-thm} determines when a single uncertainty function can make this comparison exact for every target on the same input set. Such a function exists precisely when one available query identifies the input. The condition concerns a specific representation by ratios of maximal uncertainty reductions. For expected cost averaged under a fixed prior of full support, the answer changes. A finite family always suffices. The least possible worst-case underestimate by one calibrated measure equals the greatest saving from delaying the choice of task while keeping the observable joint law unchanged.
+
+Sections~\ref{defer} and~\ref{prediction} give a four-input problem that requires five measures at a fixed prior and a seven-input problem whose cost curve can be checked by exact linear feasibility.
+
+For a string of $m$ inputs, the acuity $G=G_{\mathcal Q}(P)$ controls the cost of the entire sample. By Proposition~\ref{direct-sum}, the acuity of the product law is exactly $mG$ when each query addresses one coordinate. Suppose instead that every run must finish within $\lfloor mR\rfloor$ queries. Theorem~\ref{threshold} puts the threshold for whole-block total variation at $R=G$. The same decision problem that certifies a shortfall for one sample yields a statistical test against every capped sampler, even one that correlates its answers across the block.
+
+What happens at the threshold itself? For $m$ separately variable signs, the one-sample algorithm repeated independently overflows a budget of $\lfloor m/3\rfloor$ with probability tending to one half. The optimal limiting error is about $0.047327$. On a three-input device with two fixed queries and $G=1/3$, varying the target gives limiting errors of zero, $0.047326956989\ldots$ or one half (Table~\ref{budget-comparison}).
+
+Theorems~\ref{scale-thm} and~\ref{exact-thm} connect this behavior to the inputs on which every optimal sampler exhausts its expected budget. Relaxing the distributional constraints on other inputs can produce savings of orders $m^{2/3},m^{4/7},m^{8/15},\ldots$. The first relaxation that reduces the optimum determines the exponent. If the procedure stabilizes, the correction at fixed error is at most of order $\sqrt m$. Theorems~\ref{full-thm} and~\ref{normal-thm} give limits in this window for fully revealing queries and for a class of partial observations, respectively.
+
+\subsection{Prior work and scope}
+
+The common mass in Table~\ref{pairs} is the overlap used in maximal coupling. For several rows its total is the Doeblin coefficient, with the simultaneous agreement interpretation in Makur and Singh~\cite[Theorem 2]{makur}. This construction resolves the case in which an inspection identifies the input. With partial observations, different subsets of rows may share different portions of an answer, and the subsets themselves must be reached by admissible observations.
+
+Blackwell~\cite{blackwell} characterized comparison of experiments by their performance in decision problems and by simulation through randomized processing. DeGroot~\cite[§2 and Theorem 4.3]{degroot} developed the expected reduction of concave uncertainty, its sequential decomposition and monotonicity under processing. For a payoff function, maximizing this improvement over priors gives the additive gain capacity of Alvim et al.~\cite[Definition 7]{alvim}. These results explain the quantities on the two sides of our comparison and yield its lower-bound argument. To prove sufficiency one must recover a single feasible sampling procedure, with a separate cost bound for every input, from inequalities about all decision problems.
+
+For a fixed prior, de Oliveira et al.~\cite[Theorem 2, equation (2)]{oliveira} express the cost of an experiment through the payoff from acting on its outcome and the best net return from acquiring information. Müller-Itten, Armenter and Stangebye~\cite[Theorem 2 and Corollary 6]{mi} enlarge the action set so that further learning no longer improves net value. In our setting the enlarged actions are complete query plans, charged their realized depths. This connects the canonical cost representation to the bound in Theorem~\ref{dual-thm}. Our finite linear program also gives attainment at a positive prior and a payoff on input-output pairs that we use again in the block converse.
+
+Bloedel and Zhong~\cite[Theorem 1--E]{bz} represent the indirect cost of sequential information acquisition by an envelope of monotone, sequentially subadditive costs. An earlier draft~\cite[note 34]{bz21} asks whether such costs can be represented as suprema of expected reductions in uncertainty with each measure held fixed across priors. Equation~\eqref{dual-pi} provides such a representation on full-support priors for finite deterministic queries. The finite list for average cost in Appendix~\ref{appendix} may depend on the prior. The companion paper~\cite[Sections 2--4]{calculus} treats samplers that begin with private information and derives the corresponding representation for bounded experiments.
+
+For exact products, the proof of Proposition~\ref{direct-sum} uses the coordinate embedding also employed by Suruga~\cite[§4.1]{suruga}. With a hard cap, direct product theorems study the probability of answering every question correctly. Drucker~\cite{drucker} uses martingale bounds, and Ben-David and Blais~\cite[Lemma 5]{ben} give an exact product rule for a discounted score. For relations with bit queries, Belov, Erkhov and Osinenko~\cite[Theorems 2 and 10]{beo} determine the hard-budget threshold and the subcritical success exponent. We recover their first-order threshold as Corollary~\ref{relations}.
+
+The distinction for Theorem~\ref{threshold} is that a sample may have the wrong law even if every possible answer is admissible. In the sign example both signs are possible on both inputs. A test of admissibility would accept a sampler that always returns a plus. We obtain a test of frequencies from the exact constraints on the probabilities themselves. The criterion of whole-block total variation also appears in Oufkir et al.~\cite{ouf} for channel simulation, where an encoder sees the input and the resource is communication. In our model the sampler has access only through local queries. Repeated sampling from a source with a common hidden state, studied by Li and Liu~\cite[§6.1]{liliu}, imposes a different constraint on the input strings.
+
+Aaronson and Chen~\cite[\S6]{ac} study sampling by randomized queries with total variation error. Our proof at the critical budget uses the conditional independence of unqueried coordinates given the transcript, as in Drucker~\cite[Lemma 3.2]{drucker}, and the discounted product method of Ben-David and Blais~\cite[Lemma 5]{ben} and Belov et al.~\cite[Lemma 3]{beo}. Here both the prior and the magnitude of the payoff depend on the budget deficit.
+
+Belov et al.~\cite[Theorem 1]{beo} classify savings relative to reading every bit using layers defined by Hamming distance. Their sublinear powers are at most one half. Our layers come from tight cost constraints. Perturbing a positive probability incurs a quadratic divergence cost, which leads to powers above one half. We also study the success curves near the mean raised in their \S9, including the effect of unequal optimal variances in Section~\ref{volatility}.
+
+Channel conversion in Oufkir and Berta~\cite[Theorem 1.1]{ob} uses nonsignalling assistance. With paid local observations, even the binary sign example imposes a convolution constraint stronger than a comparison by stochastic order (Section~\ref{balanced}).
+
+The project archive~\cite{archive} gives the observation model and early examples with a shared input. Section~\ref{prediction} separates the predicted cost curve from its computational check.
+
+\section{Model and exact generation}\label{model}
+
+Let $X$ be a finite set of $n\ge 2$ inputs. A target $P$ is a stochastic matrix with rows indexed by $X$ and columns indexed by a finite nonempty output set $\mathcal{Y}$. The input $x$ is fixed and unknown. A query is a deterministic map $q:X \to U_q$ into a finite set. The finite family ${\mathcal Q}$ \emph{separates} the inputs, meaning that some query distinguishes each pair of distinct inputs. A query returns $q(x)$ and costs one unit. All claims below use these assumptions unless we explicitly change the cost constraint.
+
+The sampler knows $P$ and ${\mathcal Q}$. It may choose its next query, or stop and output a value, as a function of its internal randomness and the preceding replies. Computation, storage within the task and randomization independent of $x$ are free. We allow exact draws from finite distributions with specified real probabilities. A sampler terminates almost surely on each input. The recipient observes only the output. For nonnegative costs we use the convention $0 \cdot \infty =0$.
+
+\begin{defn}[Exact sampling and acuity]\label{def-acuity}
+A sampler $A$ with output $Y$ is \emph{exact} for $P$ if
+\begin{equation}\label{exact}
+\Pr_A (Y=y \mid x) = P_x (y) \quad (x \in X, y \in \mathcal{Y}).
+\end{equation}
+Let $N_A$ be its query count. Its worst-case expected cost is $\max_{x \in X} {\mathbb E} _x N_A$, where the expectation is over the sampler's randomness at fixed input. The \emph{acuity} of the task is
+\begin{equation}\label{acuity}
+G_{\mathcal Q} (P)=\inf_{A {\text{ exact for }} P} \max_{x \in X} {\mathbb E} _x N_A.
+\end{equation}
+We write $G(P)$ when the query family is understood.
+\end{defn}
+
+The order of the two operations in \eqref{acuity} requires a single sampler to work on every row. Within a run the number of queries may exceed this expected cost. One unit, or one \emph{fathom}, is the cost of reproducing any nonconstant available query exactly. A single evaluation suffices. If a sampler sometimes stopped without querying, that event would contribute a common nonzero output mass to every row, impossible for a nonconstant deterministic answer. This unit measures use of the specified observations. A binary test and a query with a hundred possible replies each count once.
+
+When several outputs are requested, $Y$ denotes the complete vector. In the first experiment we can send the signs sequentially. If we inspected the slip for the first sign, repeat it. If we did not, reverse the first output with probability $\frac{2}{3}$. The joint law is the one in Table~\ref{pairs}. Keeping the first output alone would discard the information about whether the slip was inspected. That internal distinction makes the continuation possible.
+
+Sampling, reporting probabilities and providing a reusable state impose different requirements. Reporting the sample together with its exact probability in the sign example reveals whether it equals the hidden sign. This costs one query, as does reporting the full probability vector. A state from which an unlimited sequence of conditionally independent signs can be generated with no further queries also costs one. Otherwise there would be a positive probability of the same state on both inputs under a coupling with common randomness. Continuing from that state with the same random draws would give identical sequences, whereas the limiting fractions of pluses are almost surely different. The distinction already appears for two finite outputs in Table~\ref{pairs}.
+
+\paragraph{Input distributions.} We use a prior $p$ on $X$ as an analytical device. Write $\Delta(X)$ for the probability simplex, $e_x$ for its vertex at $x$, and $p>0$ when every entry is positive. Define
+\begin{equation}\label{average}
+C_p (P)=\inf_{A {\text{ exact for }} P} \sum_{x \in X} p_x {\mathbb E} _x N_A .
+\end{equation}
+Even if $p_x=0$, the sampler must meet \eqref{exact} on row $x$. This convention affects the boundary of the simplex.
+
+An output's entropy or its mutual information with the input can miss the essential constraint. Consider three equiprobable states $a,b,c$ with only the tests for $a$ and for $b$. The indicators of $a$ and $c$ have the same law and the same mutual information with the input. The former costs one query. On input $c$ both tests are compulsory to certify the latter. For a deterministic answer, any path ending early must already have the same answer on every input consistent with the replies. A probability distribution over outputs allows partial agreement between rows, as in Table~\ref{pairs}. We next quantify the benefit of such agreement.
+
+\section{Acuity and its dual characterization}\label{dual}
+
+\subsection{Information gained from one observation}\label{information}
+
+A finite decision problem consists of a finite action set $\mathcal{A}$ and real payoffs $g(x,a)$. At belief $p$ the optimal expected payoff and the loss due to uncertainty are
+\[
+V(p)=\max_{a \in \mathcal{A}} \sum_x p_x g(x,a), \quad
+ H(p)=\sum_x p_x V(e_x)-V(p).
+\]
+The first term in $H$ is the expected payoff if the decision maker learns the input before acting. Hence $H$ is nonnegative. It is continuous, concave and vanishes at each vertex. We call any function on $\Delta(X)$ with these last three properties an \emph{uncertainty measure}. Concavity then implies nonnegativity. A finite decision problem gives a piecewise linear measure.
+
+An \emph{experiment} $E$ is a stochastic matrix on the input set $X$. It may be the target $P$, or a query $q$ with point mass at $q(x)$ on each row. For outcome $y$ let
+\[
+z^y_x=p_x E_x (y), \quad s_y=\sum_x z^y_x, \quad
+ p^y=\frac{z^y}{s_y} \quad (s_y>0).
+\]
+The posterior $p^y$ is the conditional distribution of the input given the outcome. Terms with $s_y=0$ are omitted. The expected reduction in uncertainty is
+\begin{equation}\label{gain}
+I_H (p,E)=H(p)-\sum_y s_y H(p^y).
+\end{equation}
+For the measure of a decision problem, the terms linear in $p$ cancel. The reduction equals $\sum_y s_y V(p^y)-V(p)$, the increase in optimal expected payoff when the outcome is observed before acting. For general $H$ it is still nonnegative by concavity since $\sum_y s_y p^y=p$.
+
+For nonnegative vectors define the homogeneous extension of $H$ by
+\[
+h(z)=|z| H(\frac{z}{|z|}) \quad (|z|>0), \quad h(0)=0, \quad
+ |z|=\sum_x z_x.
+\]
+The contribution of a column in \eqref{gain} is simply $h(z^y)$. This function is continuous at zero by boundedness of $H$, so the gain is continuous even when the support changes.
+
+\begin{defn}[Capacity and calibration]\label{def-cap}
+For a fixed uncertainty measure $H$, define
+\begin{equation}\label{capacities}
+K_H (E)=\max_{p \in \Delta(X) } I_H (p,E), \quad
+ D_H ({\mathcal Q} )=\max_{q \in {\mathcal Q} } K_H (q).
+\end{equation}
+Write $D_H=D_H ({\mathcal Q} )$ for a fixed query family. We say that $H$ is \emph{calibrated} if $D_H\le 1$.
+\end{defn}
+
+A query can become valuable only after another has been answered. For example, let the input consist of two independent uniform bits that can be queried separately. A decision maker earns one for guessing their parity correctly. Initially the optimal expected payoff is one half. Neither bit by itself improves it. After observing either bit, learning the other improves it by one half. Using only the initial prior to bound the value of each query would incorrectly assign zero gain to this entire procedure.
+
+A calibrated measure limits the gain at every possible intermediate posterior. This is why even a bound on $C_p$ at one specified $p$ uses a maximum over beliefs on the query side. The target side concerns the initial belief alone. We may then maximize the latter independently to treat a constraint imposed on every input.
+
+\begin{thm}[Exact query cost]\label{dual-thm}
+Let $X$ and $\mathcal{Y}$ be finite with $|X|\ge 2$, and let ${\mathcal Q}$ be a finite separating family of deterministic unit-cost queries. Under the observation and randomization rules of Section~\ref{model}, every target $P$ satisfies
+\begin{equation}\label{dual-id}
+G_{\mathcal Q} (P) = \min_{A {\text{ exact}}} \max_{x \in X} {\mathbb E} _x N_A
+ = \sup_{H \ne 0} \frac{K_H (P)}{ D_H ({\mathcal Q} )}.
+\end{equation}
+The supremum may be restricted to measures from finite decision problems. For every full-support prior $\pi$,
+\begin{equation}\label{dual-pi}
+C_\pi (P) = \max_{D_H \le 1} I_H (\pi,P),
+\end{equation}
+and a finite decision problem attains this maximum. For the three-input example below, every individual ratio lies strictly below the supremum in \eqref{dual-id}.
+\end{thm}
+
+In particular, an expected budget $b\ge 0$ on each row suffices exactly when $K_H (P)\le b D_H$ for every finite decision problem. The problem used to test the two experiments must be the same. Each experiment may have its own maximizing action and prior.
+
+\subsection{Necessity and construction of an optimal sampler}
+
+We first reduce the optimization to a finite set. A deterministic query tree has a query at each internal node, a branch for each possible reply there and an output at each leaf. At a given node the \emph{candidate set} consists of the inputs consistent with the path from the root. A tree is reduced if each internal query partitions its candidate set into at least two nonempty cells and only possible replies are retained.
+
+\begin{lem}[Reduction and information bound]\label{prune}
+Every sampler can be replaced by a distribution over reduced trees of depth at most $n-1$, preserving its output law and weakly decreasing its expected cost on each input. For every exact sampler, prior $p$ and uncertainty measure $H$,
+\begin{equation}\label{lower}
+I_H (p,P) \le D_H \sum_x p_x {\mathbb E} _x N_A.
+\end{equation}
+In particular $D_H>0$ for every nonzero $H$.
+\end{lem}
+
+\begin{proof}
+For the analysis, condition on the algorithm's internal randomness. Since $X$ is finite, with probability one the resulting deterministic procedure terminates on every input. The union of its realized paths is a finite tree. Remove impossible branches and bypass nodes at which the reply is already determined. Every retained query reduces the number of candidates. Each path thus has length at most $n-1$. Only finitely many reduced labelled trees exist. The random choice of such a tree is independent of the input.
+
+Under prior $p$, condition first on the chosen tree. At a node reached with probability $w$ and current posterior $r$, the node contributes $w I_H (r,q)\le w D_H$ to the expected decrease in uncertainty. On adding over internal nodes, each intermediate term cancels. The sum of the node probabilities equals the expected depth. Averaging also over the choice of tree bounds the reduction from the initial belief to the full terminal record, including the selected tree and the path taken.
+
+The recipient sees only the output. Its posterior is the conditional mean of the record posteriors with that output. Concavity makes its expected uncertainty at least that of the full record. This proves \eqref{lower}, including adaptive querying and random stopping. Separation permits complete identification within $n-1$ queries. Applying the bound to that task yields $H(p)\le (n-1)D_H$ at every $p$, which proves the last assertion.
+\end{proof}
+
+Let $\mathcal{T}$ be the reduced trees, and let $T(x)$ and $d_T (x)$ denote the output and depth on row $x$. A distribution $\lambda$ over trees generates $P$ exactly when
+\begin{equation}\label{trees}
+\lambda_T \ge 0, \quad \sum_{T:T(x)=y} \lambda_T = P_x (y) \quad (x \in X, y \in \mathcal{Y}).
+\end{equation}
+Summing over $y$ on any row normalizes the weights. The feasible set $L(P)$ is a nonempty compact polytope. For feasibility, identify the input and draw from its row, using Lemma~\ref{prune} to represent the procedure by tree weights.
+
+For $\lambda \in L(P)$ write $c_x (\lambda)=\sum_T \lambda_T d_T (x)$. Minimize $t$ subject to \eqref{trees} and $c_x (\lambda)\le t$ for each $x$. An optimal solution exists. Sample a tree with the resulting probabilities, evaluate its queries and return its leaf label. This proves attainment on the sampler side of \eqref{dual-id}.
+
+The average cost $C_p (P)=\min_{\lambda \in L(P)} p \cdot c(\lambda)$ is a minimum of finitely many linear functions of $p$, one for each vertex. In particular it is continuous on the closed simplex. Applying finite minimax to those vertices and the pure inputs gives
+\begin{equation}\label{minimax}
+G(P) = \min_{\lambda \in L(P)} \max_{p \in \Delta(X) } p \cdot c(\lambda)
+ = \max_{p \in \Delta(X) } C_p (P).
+\end{equation}
+We call a maximizing $p$ a least favorable prior. Its support may be a proper subset of the input space.
+
+\paragraph{Implementation on candidate sets.} The tree representation proves existence but distinguishes histories whose remaining possibilities are identical. The following smaller program also specifies the sampling algorithm used in our computational check.
+
+Let $\mathcal{S}$ consist of $X$ and the nonempty intersections of query cells. Write $q[S]$ for the partition of $S$ into nonempty fibers. Use variables $a_{S,y}$ for returning $y$ at $S$ and $b_{S,q}$ for choosing a query that splits $S$. All variables are nonnegative. If $f_S$ is the probability of reaching $S$ on \emph{each compatible input}, the equations are
+\begin{equation}\label{flow}
+\begin{aligned}
+f_S &= \mathbf{1}_{S=X} + \sum_{R,q: S \in q[R]} b_{R,q}
+ = \sum_y a_{S,y} + \sum_q b_{S,q}, \\
+ \sum_{S: x \in S} a_{S,y} &= P_x (y), \quad c_x = \sum_{S: x \in S} \sum_q b_{S,q}.
+\end{aligned}
+\end{equation}
+Here and below the sums of query weights include only splitting queries. Any history terminating at the candidate set $S$ has the same probability on all inputs in $S$, since they give the same replies along it. Aggregating the corresponding node probabilities of a tree distribution gives \eqref{flow}. The full weight $b_{R,q}$ enters each child equation. Each input follows exactly one child.
+
+Conversely start at $X$. At a reached set $S$ select the actions with probabilities $\frac{a_{S,y}}{f_S}$ and $\frac{b_{S,q}}{f_S}$. On a query move to the cell selected by the reply. Induction in decreasing order of set size shows that $f_S$ is the reaching probability on every input in $S$. Sets with zero weight need no rule. The second line of \eqref{flow} now verifies the output law and the cost vector. This implementation uses the fact that observations are deterministic. With noisy observations two records can leave the same candidates with different likelihood ratios.
+
+\subsection{Duality and attainment}
+
+We now construct a decision problem whose gain in expected payoff equals the full sampling cost. We construct a decision problem whose improvement exhausts the cost at any full-support prior. The construction has a second use. It produces a bounded statistic of the input and the output that will detect failure under a hard query cap.
+
+\begin{lem}[Payoff representation]\label{witness}
+For every $\pi >0$ there are a real array $g(x,y)$ and a bounded convex piecewise linear function $V$ on $\Delta(X)$ with
+\begin{equation}\label{score}
+V(\pi)=0, \quad \sum_{x,y} \pi_x P_x (y) g(x,y)=C_\pi (P),
+\end{equation}
+\begin{equation}\label{bellman}
+V(p)\ge \sum_x p_x g(x,y), \quad
+ \sum_u \Pr_p (q=u) V(p^u) \le V(p)+1
+\end{equation}
+for all $p \in \Delta(X)$, $y \in \mathcal{Y}$ and $q \in {\mathcal Q}$. Here $p^u$ is the posterior after reply $u$ to $q$. The function $V$ is the optimal expected payoff in a finite decision problem.
+\end{lem}
+
+\begin{proof}
+Use unrestricted multipliers $\pi_x g(x,y)$ for the equality constraints in \eqref{trees}. Since $\pi >0$ this parametrizes all multipliers. The dual linear program for $C_\pi (P)$ is to maximize
+\[
+\sum_{x,y} \pi_x P_x (y)g(x,y)
+\]
+subject to
+\begin{equation}\label{dual-trees}
+\sum_x \pi_x (g(x,T(x))-d_T (x)) \le 0 \quad (T \in \mathcal{T}).
+\end{equation}
+Indeed, weighting these inequalities by a feasible $\lambda$ and summing gives the claimed lower bound. Finite linear programming duality gives an optimal $g$ with objective $C_\pi (P)$.
+
+Consider $g$ as the payoff for a terminal action labelled $y$. At any belief $p$ allow the decision maker to buy queries at unit cost before choosing that terminal action. Every complete plan is itself an action, with net payoff $g(x,T(x))-d_T (x)$. Its optimized value is
+\begin{equation}\label{plan-value}
+V(p)=\max_{T \in \mathcal{T}} \sum_x p_x (g(x,T(x))-d_T (x)).
+\end{equation}
+This is the maximum of a finite set of linear functions. At $\pi$ the maximum is at most zero by \eqref{dual-trees}. A strictly negative value would allow us to increase every entry of $g$ by the same positive constant and improve the dual objective. Thus $V(\pi)=0$.
+
+Stopping immediately with any fixed label proves the first inequality in \eqref{bellman}. For the second, query $q$ first and continue after each reply with a plan optimal for the corresponding posterior. Pruning the combined tree preserves its terminal labels and can only increase its net payoff. This plan is available in the optimization defining $V(p)$, so its expected continuation value less one is at most $V(p)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{dual-thm}]
+Use the value function $V$ of the complete plans in \eqref{plan-value}. As in Section~\ref{information}, set $H(p)=\sum_x p_x V(e_x)-V(p)$. By \eqref{bellman} we have $D_H\le 1$. For the other direction apply the first inequality after observing $Y=y$, choosing that same $y$ as the terminal action. For $(\xi,Y)$ with joint law $\pi_x P_x (y)$,
+\[
+I_H (\pi,P)={\mathbb E} V(\pi^Y)-V(\pi)
+ \ge {\mathbb E} g(\xi,Y)=C_\pi (P).
+\]
+Lemma~\ref{prune} bounds the gain above by this same average cost. This proves \eqref{dual-pi} and shows exactly where the inequalities coincide. Allowing the decision maker to purchase further queries bounds the value of a query at every belief. Under the target experiment there is no advantage on average over stopping with the observed label.
+
+By continuity and \eqref{minimax}, $G(P)=\sup_{\pi >0} C_\pi (P)$. Insert \eqref{dual-pi}, then interchange the suprema over positive priors and calibrated measures. For each fixed $H$ the gain is continuous, so the inner supremum over positive priors is $K_H (P)$. Since $D_H>0$ for $H\ne 0$, rescaling gives \eqref{dual-id}. The zero-cost case is included, as a common row distribution requires no queries and gives zero gain for every measure. The construction used only finite decision problems.
+\end{proof}
+
+\paragraph{An unattained supremum.} Return to the tests for $a$ and $b$ on $X=\{ a,b,c \}$ and let $P$ report whether $x=c$. Every correct tree queries both tests on $c$. A first query for $a$ allows only $a$ to stop early, and the analogous statement holds for $b$. Thus
+\[
+C_p (P)=2-\max (p_a,p_b).
+\]
+The unique least favorable prior is $e_c$. If a calibrated continuous measure achieved $K_H (P)=2$, its maximizing prior would have to be $e_c$ by \eqref{lower}. But at certainty every gain is zero. Every finite list of continuous measures strictly underestimates the worst-case cost of this task.
+
+The approach to the supremum can be seen explicitly. For $L\ge 1$ use the homogeneous loss
+\[
+h_L (z)=\min (z_c,L z_a)+\min (z_c,L z_b).
+\]
+Testing $a$ removes the first term in expectation and leaves the other unchanged, giving maximum gain $\frac{L}{L+1}$. Testing $b$ gives the same maximum. Observing $P$ removes both terms. For fixed $p_c$ split the remaining mass equally between $a$ and $b$ to maximize the sum. Optimizing $p_c$ gives $\frac{2L}{L+2}$. The ratio tends to two while the maximizing target prior approaches the vertex. This example explains why we pass through positive priors in Lemma~\ref{witness}.
+
+\section{When one measure suffices}\label{one}
+
+The family $(K_H (P))_H$ can be calculated without specifying an observation device. For a particular device, \eqref{dual-id} compares this family with $(D_H ({\mathcal Q} ))_H$. It is natural to ask whether knowing the available queries in advance allows one to retain just one coordinate of the family.
+
+\begin{thm}[A universal measure for worst-case cost]\label{one-thm}
+Fix $X$ and a separating family ${\mathcal Q}$ as in Theorem~\ref{dual-thm}. The following conditions are equivalent.
+
+(i) There is a query $q \in {\mathcal Q}$ that is injective on $X$.
+
+(ii) There exists a nonzero uncertainty measure $H$, depending only on $X$ and ${\mathcal Q}$, such that for every finite output set and every target $P$ on it,
+\begin{equation}\label{one-id}
+G_{\mathcal Q} (P)=\frac{K_H (P)}{D_H}.
+\end{equation}
+The prior maximizing $K_H (P)$ may depend on $P$.
+\end{thm}
+
+\begin{proof}
+Suppose first that one query identifies the input. Let $m_y=\min_x P_x (y)$ and $s=1-\sum_y m_y$. The probability of emitting $y$ without a query is the same on all inputs and is at most $m_y$. Every row therefore costs at least $s$. Emit $y$ directly with unconditional probability $m_y$ for each $y$. With the remaining probability $s$ identify the input and sample from the residual row with entries $\frac{P_x (y)-m_y}{s}$, omitting this step if $s=0$. This proves
+\begin{equation}\label{overlap}
+G_{\mathcal Q} (P)=1-\sum_y \min_x P_x (y).
+\end{equation}
+Equivalently, the largest erasure probability allowing simulation from an erasure channel is the common mass, as in Makur~\cite[Lemma 6]{makur20}. The query cost itself equals the experiment cost in Bloedel and Zhong~\cite[equation E-MLR]{bz}. The measure $H(p)=n \min_x p_x$ has maximum one. The identifying query gives $D_H=1$, and a uniform prior gives $I_H (p,P)=s$. \eqref{lower} rules out a larger gain. This one measure works for all targets.
+
+For the converse assume that no query is injective. For each $i \in X$ let $k_i$ be the fewest queries whose cells containing $i$ intersect in the singleton $\{ i \}$. Such a collection exists by separation.
+
+If some $k_i\ge 2$, take the deterministic task that tests membership in $\{ i \}$. Almost every tree in an exact sampler must give the correct answer on every row. On $i$ it must rule out all alternatives, at cost at least $k_i$. Conversely, query a shortest such collection in uniformly random order, stopping as soon as $i$ is ruled out. Every other input has a positive probability of stopping on the first query. Its expected cost is therefore strictly less than $k_i$. Thus the acuity is $k_i$ and $e_i$ is the only least favorable prior. As in the example following Lemma~\ref{witness}, no continuous measure attains the ratio even for this task.
+
+It remains to treat the case $k_i=1$ for every $i$. Each singleton test can now be obtained by processing one query. Define a target $W$ that outputs a uniformly random element of $X$ other than the true input. Its cost is exactly one. The common mass across all rows is zero. To attain the bound choose $j$ uniformly and test $x=j$. If the test fails return $j$. If it succeeds draw uniformly from the other elements. Each permissible output has probability $\frac{1}{n}+\frac{1}{n(n-1)}=\frac{1}{n-1}$.
+
+Suppose \eqref{one-id} holds and normalize $D_H=1$. At a maximizing prior $p$ for $W$ the gain must be one. Let $z^{j}$ be $p$ with coordinate $j$ set to zero and put $b_j=h(z^{j})$. The singleton test for $j$ leaves expected uncertainty $b_j$. Its gain is at most one since it is a processing of a query. The columns of the joint law under $W$ are $\frac{1}{n-1} z^{j}$. Hence
+\[
+b_j\ge H(p)-1, \quad \sum_j b_j=(n-1)(H(p)-1).
+\]
+The equality implies $H(p)\ge 1$. Summing the inequalities gives the reverse bound. Thus $H(p)=1$ and all $b_j$ vanish. If $p_j=0$ for some $j$, then $b_j=H(p)$, a contradiction. In particular $p$ has full support.
+
+Consequently $H$ vanishes at a relative interior point of each facet of the simplex. A nonnegative concave function with this property vanishes on the entire boundary. Indeed any point on a facet can be made an endpoint of a segment in that facet passing through the interior zero. Every nonconstant deterministic query now leaves zero uncertainty, since its reply restricts the input to a proper subset. Thus the capacity of full identification equals $\max H=D_H=1$. Yet under the uniform prior any first query leaves at least two inputs needing a second query. Full identification costs at least $1+\frac{2}{n}$ on average, contradicting \eqref{one-id}.
+\end{proof}
+
+The theorem is about a ratio with one fixed continuous concave measure. Nor does sufficiency of the whole family for computing costs imply that the family determines the matrix. For example, splitting one output into two by a fixed independent randomization preserves every gain.
+
+\begin{cor}[Comparison of query families]\label{comparison}
+For two separating query families on the same $X$ the exact cost factor for simulating one by the other is
+\[
+\sup_{P:G_{\mathcal R} (P)>0} \frac{G_{\mathcal Q} (P)}{G_{\mathcal R} (P)}
+ =\max_{r \in {\mathcal R} } G_{\mathcal Q} (r)
+ =\sup_{H\ne 0} \frac{D_H ({\mathcal R} )}{D_H ({\mathcal Q} )}.
+\]
+\end{cor}
+
+\begin{proof}
+Simulate each requested $r$ with independent internal randomness. Its conditional expected cost given the input and history is bounded by the middle expression. Its reply is exact, so the subsequent choices have the intended law. Equality follows by taking the most costly primitive, which costs one in its own family. For the second equality apply \eqref{dual-id} and interchange a finite maximum and a supremum.
+\end{proof}
+
+\section{The value of deferred choice}\label{defer}
+
+For this section fix $\pi >0$ and abbreviate $C_\pi (P)$ and $I_H (\pi,P)$ to $C(P)$ and $I_H (P)$. The prior is the same in every comparison. In particular, the hypothesis under examination is now $C(P)=I_H (P)$ for a single calibrated $H$ and all $P$. Maximizing over initial beliefs, as in Theorem~\ref{one-thm}, would change the question.
+
+Let $P_1,\ldots,P_k$ be tasks on $X$ and let $\lambda$ be a probability vector. The tagged mixture $M_\lambda$ has entries
+\begin{equation}\label{tag}
+(M_\lambda)_x (j,y)=\lambda_j (P_j)_x (y).
+\end{equation}
+If an independent draw of the index $j$ is supplied before any observation and the sampler must answer that task, the minimum average cost is $\sum_j \lambda_j C(P_j)$. If the sampler is instead required to produce the pair $(j,y)$ with law \eqref{tag}, it can choose $j$ after making observations. The recipient still sees the same joint law on every input. Define the saving
+\[
+S(\lambda,P_1,\ldots,P_k)=\sum_j \lambda_j C(P_j)-C(M_\lambda)\ge 0.
+\]
+For every uncertainty measure the corresponding saving computed from gains vanishes. Indeed the posterior at $(j,y)$ is exactly the posterior at $y$ for $P_j$, so
+\begin{equation}\label{affine}
+I_H (M_\lambda)=\sum_j \lambda_j I_H (P_j).
+\end{equation}
+A strict saving thus rules out an exact single-measure formula at this prior. The size of the obstruction also has an operational meaning.
+
+\begin{prop}[Optimal uniform shortfall]\label{deferred}
+For the finite model with a fixed prior $\pi >0$, a finite list of calibrated piecewise linear measures $H_1,\ldots,H_k$ suffices for $C(P)=\max_i I_{H_i} (P)$ over all finite output alphabets. Moreover,
+\begin{equation}\label{gap}
+\min_{H:D_H\le 1} \sup_P (C(P)-I_H (P))
+ =\max_{\lambda,(P_j)} (\sum_j \lambda_j C(P_j)-C(M_\lambda)).
+\end{equation}
+The right side ranges over finite tagged mixtures. Both displayed outer extrema are attained, and each constituent of an optimal mixture can be chosen to have at most $n$ outputs.
+\end{prop}
+
+At a given prior, a cost expressed as an expected reduction of uncertainty is called \emph{posterior separable}. Taking a maximum of such costs is a known construction. See Lipnowski and Ravid~\cite[Example 6]{lip} and Bordoli and Iijima~\cite[§3.4, equation (6)]{bord}. Here the queries determine a finite list valid for every finite output alphabet. The proof in Appendix~\ref{appendix} replaces the target-dependent payoffs by a polytope indexed by candidate sets. The ensuing minimax argument is an instance of the generalized redundancy--capacity principle of Grünwald and Dawid~\cite[§9, Theorem 9.1]{gd}. In their decision formulation the observation is a posterior $v$, the action is an index $i$ and its loss is $H_i(v)-H_i(\pi)$. The minimum mean loss is $-C(P)$. The regret of choosing an index in advance is exactly its shortfall.
+
+\begin{proof}[Proof of Proposition~\ref{deferred}, given the finite list]
+For any calibrated $H$, subtract \eqref{affine} from the definition of the saving. Since $C(M_\lambda)\ge I_H (M_\lambda)$, the saving is at most the weighted mean of the individual shortfalls. This gives the inequality from right to left in \eqref{gap}.
+
+For the reverse inequality, subdivide $\Delta(X)$ into finitely many polytopes on each of which every listed $H_i$ is affine. Replace each posterior of $P$ by a distribution over vertices of its cell with the same mean. This preserves the prior and all listed gains, hence also the cost. Pool equal vertices. If $v$ ranges over the finite vertex set, possible posterior weights form the polytope
+\[
+b_v\ge 0, \quad \sum_v b_v v=\pi.
+\]
+Every such vector is realized by the task $P_x (v)=\frac{b_v v_x}{\pi_x}$. An extreme point uses at most $n$ positive weights. Otherwise a linear dependence among those vectors would allow two opposite perturbations preserving feasibility. Let $\mathcal{F}$ be the finite family of tasks corresponding to extreme points.
+
+A convex combination of the listed measures is calibrated. Its shortfall is convex in $b$, being a maximum of affine functions minus an affine function. Its largest shortfall is therefore realized by some $P \in \mathcal{F}$. Apply finite minimax to the matrix with entries $C(P)-I_{H_i} (P)$, with the row player minimizing over $i$ and the column player maximizing over $P \in \mathcal{F}$. The row player's optimal mixture gives a single calibrated measure. Against any column mixture $\lambda$, the best row yields
+\[
+\sum_{P \in \mathcal{F}} \lambda_P C(P) - \max_i \sum_{P \in \mathcal{F}} \lambda_P I_{H_i} (P).
+\]
+By \eqref{affine} and the finite list property the subtracted term is $C(M_\lambda)$. Thus the worst shortfall of the constructed measure equals an attainable saving. The initial bound holds for all calibrated measures, so both extrema are attained.
+\end{proof}
+
+\subsection{Four equiprobable inputs}
+
+Consider the four cards in Table~\ref{card-table} under the uniform prior. One query reads any column. Let $B_i$ be the indicator that the card is $i$, and let $A$ be identification of the card. For $B_i$ every first query leaves a pair containing $i$ with probability one half. There a second query is necessary and sufficient. Thus $C(B_i)=\frac{3}{2}$.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Card & Query 1 & Query 2 & Query 3 \\\midrule
+$a$ & 0 & 0 & 0 \\
+$b$ & 0 & 1 & 1 \\
+$c$ & 1 & 0 & 1 \\
+$d$ & 1 & 1 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{The three partitions into pairs. Any two queries identify the card.}\label{card-table}
+\end{table}
+
+For the equally weighted mixture of $B_a$ and $B_b$, the following procedure costs $\frac{5}{4}$. With probability one half read the first column. On the pair $c,d$ choose either index uniformly and answer no. On $a,b$ identify the card by a second query, choose the matching index and answer yes. With probability one quarter each, start instead with column two or three. The surviving pair contains exactly one of $a,b$. Choose the absent one and answer no. On each of $a,b$ the first branch and the other branches choose opposite indices. On each of $c,d$ the last two branches choose opposite indices. Thus the index is uniform on every row and the answer is truthful. Only a quarter of runs need a second query.
+
+\begin{prop}[Five measures for the four cards]\label{five}
+For Table~\ref{card-table} with the uniform prior, the smallest number of calibrated measures whose maximum gain represents $C$ on every finite target is five. Both sides of \eqref{gap} equal $\frac{1}{4}$.
+\end{prop}
+
+\begin{proof}
+We derive the cost by considering which outputs can be generated after one query. For a general posterior $p$ put $t=\min_i p_i$ and $u=\max_i p_i$. The following five measures will account for the available early stopping probabilities.
+\begin{equation}\label{five-functions}
+\begin{aligned}
+H_* (p)&=\min (1+4t,2(1-u)+2t), \\
+ H_i (p)&=\min (2p_i+4t,1+2t,2(1-u)) \quad (i=a,b,c,d).
+\end{aligned}
+\end{equation}
+Each is a minimum of finitely many affine forms and vanishes at certainty. On a pair $H_*$ equals twice the smaller probability. The measure $H_i$ gives this value on pairs containing $i$ and zero on the others. The expected residual uncertainties after a query are therefore at least $4t$ and $2t$, respectively. The first bound in $H_*$ and the middle bound in $H_i$ give calibration. Their values at the uniform prior are $2$ and $\frac{3}{2}$.
+
+For each output column $y$ remove the mass $s_y=\min_i P_i (y)$ common to the rows. Put $S=1-\sum_y s_y$ and write $r_i=P_i (y)-s_y$ within that column. Define
+\[
+m_y=\min (\frac{|r|}{2},|r|-\max_i r_i), \quad d_{i,y}=\min (r_i,m_y),
+\]
+and set $M=\sum_y m_y$, $D_i=\sum_y d_{i,y}$. These $D_i$ denote degrees below, distinct from the query capacity $D_H$. Substitution of the unnormalized posterior column $\frac{1}{4}(s_y \mathbf{1}+r)$ in the homogeneous extensions gives $2s_y+\frac{m_y}{2}$ and $\frac{3s_y}{2}+\frac{d_{i,y}}{2}$. Thus the gains are
+\begin{equation}\label{five-gains}
+I_*=2S-\frac{M}{2}, \quad I_i=\frac{3S}{2}-\frac{D_i}{2}.
+\end{equation}
+All five lower bound the cost. We show how their maximum determines a feasible allocation.
+
+Stopping with label $y$ on the pair $i,j$ consumes the same weight from $r_i$ and $r_j$. Represent this by a labelled edge. Total edge weight in this column is at most $m_y$. Each edge consumes two endpoints and at least one outside any largest entry. To realize $m_y$ before accounting for query choices, prescribe degrees $d_{i,y}$. They sum to $2m_y$ because at most one entry needs to be reduced, namely an entry larger than the sum of the others. Remove a zero entry of $r$. Among the remaining three vertices assign edge $i,j$ weight $d_{i,y}+d_{j,y}-m_y$. This equals $m_y$ less the third degree, is nonnegative and gives the required degrees.
+
+Aggregate over labels. A first query partitions the cards into two opposite edges. Its probability must be at least the larger of their weights, since the two branches use disjoint inputs. The sum of the three required probabilities is
+\[
+\max_i \max (D_i,M-D_i).
+\]
+Indeed choosing one edge from each of the three opposite pairs always gives either the three edges through a vertex or the triangle avoiding it, and all eight possibilities occur. Each $D_i\le S$. At most one triangle can exceed $S$, because any two triangles have combined weight equal to the sum of the degrees at their two common vertices. Delete weight
+\[
+\delta =\max (0,\max_i (M-D_i-S))
+\]
+from labelled edges in the excessive triangle, if any. No other constraint can increase.
+
+First output the common masses without querying. Allocate the three first-query probabilities to the revised maxima, adding any unused part of $S$ to an arbitrary query. On either pair divide the retained labelled weights by the corresponding query probability to obtain conditional stopping probabilities. If the algorithm continues, identify the input with one more query. On row $i$ use the residual output weights after subtracting the retained incident edges of each label. Their sum is the row probability of reaching the second query, so normalization gives the required conditional distribution. Ignore zero-probability branches.
+
+Each unit of retained edge weight avoids a second query on two of four rows. The resulting uniform average is
+\[
+2S-\frac{M-\delta }{2}=\max (I_*, \max_i I_i).
+\]
+This proves sufficiency. To prove necessity, evaluate \eqref{five-gains} on $A$ and the four $B_i$. For $A$ the gains are $2$ and four copies of $\frac{3}{2}$. For $B_i$ the gain of $H_*$ is $\frac{5}{4}$, that of $H_i$ is $\frac{3}{2}$, and the other three are $1$. By \eqref{affine} the equally tagged mixtures of $A,B_i$ and of distinct $B_i,B_j$ have respective costs $\frac{13}{8}<\frac{7}{4}$ and $\frac{5}{4}<\frac{3}{2}$. No single calibrated measure can be exact for both tasks in any pair. Thus at least five are required.
+
+Finally $2M=\sum_i D_i$ and $D_j\le S$ imply
+\[
+I_i-I_*=\frac{M-D_i-S}{2}\le \frac{S-D_i}{4}\le \frac{1}{4}.
+\]
+Hence $H_*$ alone underestimates by at most a quarter. The mixture of $B_a,B_b$ realizes this saving, proving the last assertion by Proposition~\ref{deferred}.
+\end{proof}
+
+\paragraph{Two separately readable bits.} A single measure can suffice at a fixed prior even when it fails for worst-case cost. Delete the third query in Table~\ref{card-table}. On the uniform prior one measure now suffices. Take
+\[
+H(p)=4 \min_x p_x+2 \min (p_{\text{even}},p_{\text{odd}}),
+\]
+where the two totals refer to the parity of the first two bits. Each reply leaves one even and one odd possibility, so the expected residual is at least $4 \min_x p_x$, proving calibration. In each residual column match mass across the parity classes until the smaller total $m_y$ is exhausted. Every cross-parity edge is an available pair. Choosing the heavier edge of each of the two partitions gives two edges sharing a vertex, whose degree is at most $S$. Hence all these stops fit. The construction costs $2S-\frac{1}{2}\sum_y m_y$, exactly the gain of $H$ by substitution. Neither query identifies the input, so Theorem~\ref{one-thm} rules out a single measure for the worst-case representation on this same family.
+
+\section{Predicting the cost of a random subset}\label{prediction}
+
+A separate calculation tests whether the observable law of a task leaves room to defer a choice. The example and prediction were recorded before an independent feasibility calculation for an earlier draft. We reproduce the argument in that order. The present revision reruns the same check.
+
+There are seven possible inputs, and each query tests one specified input for equality with the truth. The output is a set containing the true input. With probability $t$ it must consist only of that input. Otherwise it must be uniform among the 20 four-element sets containing it. Write $P(t)$ for this target and $u$ for the uniform input prior. The prediction is
+\begin{equation}\label{prediction-curve}
+G(P(t))=C_u (P(t))=\frac{18}{7}+\frac{9}{4} \max (0,t-\frac{3}{7})
+ \quad (0\le t\le 1).
+\end{equation}
+In particular the exact identification probability can increase from zero to $\frac{3}{7}$ without increasing the query cost.
+
+\paragraph{Derivation.} In every reduced tree of positive weight in an exact sampler, the output at a leaf must contain every remaining candidate. Otherwise a forbidden output would occur with positive probability on some row. This is the zero-entry constraint in \eqref{flow}. On the path of negative replies, a reduced tree must therefore continue until three names have been excluded. Under $u$ the probability of reaching query $j+1$ on this path is $\frac{7-j}{7}$ for $j=0,1,2$. The expected cost through a hit or three misses is $1+\frac{6}{7}+\frac{5}{7}=\frac{18}{7}$. A hit in this stage, of probability $\frac{3}{7}$, permits either output size.
+
+After three misses the conditional input is uniform over four names. The sampler can terminate with their set, search to identify the input, or make only a partial search. Let $k$ be the number of further queries on the all-negative path of a reduced deterministic tree. Each positive reply identifies the input. The costs and bounds in Table~\ref{search-table} follow by summing the probabilities of reaching the successive queries. After three further misses, the fourth name is known without another query.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Negative path length $k$ & 0 & 1 & 2 & 3 \\\midrule
+Mean additional queries & 0 & 1 & $\frac{7}{4}$ & $\frac{9}{4}$ \\
+Maximum singleton probability & 0 & $\frac{1}{4}$ & $\frac{1}{2}$ & 1 \\
+\bottomrule
+\end{tabular}
+\caption{Continuation with four equiprobable candidates. Every column satisfies the lower bound of $\frac{9}{4}$ queries per unit of singleton probability.}\label{search-table}
+\end{table}
+
+The bound in the table is preserved by mixing trees. At least $\max (0,t-\frac{3}{7})$ of the unconditional mass must deliver a singleton after three initial misses. This proves the predicted lower bound on the uniform average, hence also on worst-case cost.
+
+For equality, search in a uniformly random order. On an early hit, return a singleton with probability $\min (1,\frac{7t}{3})$. After three misses, identify the input by a complete search among the remaining four with probability $\max (0,\frac{7t-3}{4})$ and return its singleton on that branch. Whenever a list is due, sample uniformly among the four-sets containing all remaining candidates. Permutations fixing the true input act transitively on its containing four-sets, so these sets have equal probabilities. Permutations of the inputs also make all row costs equal. This proves \eqref{prediction-curve}.
+
+At $t=\frac{3}{5}$ the result is $\frac{207}{70}$. If the output size must be drawn in advance, the cost is the interpolation of the endpoint costs, namely $\frac{3}{5} \cdot \frac{27}{7} + \frac{2}{5} \cdot \frac{18}{7}=\frac{117}{35}$. The saving $\frac{27}{70}$ comes from allocating exact identifications preferentially to early hits while leaving the size distribution unchanged on each row.
+
+\paragraph{Independent calculation.} The accompanying program uses rational linear feasibility for \eqref{flow} with 127 nonempty candidate sets and 42 output labels. It retains all 441 splitting query variables and all 532 permissible stopping variables. It imposes neither an order of search nor invariance under permutations. With $t$ free in $[0,1]$, the constraints are infeasible if the uniform average is strictly below either $\frac{18}{7}$ or $\frac{45}{28}+\frac{9}{4}t$. Rowwise feasibility at $0,\frac{3}{7},1$ proves the matching upper bounds by linear interpolation. At $\frac{3}{5}$ the check also substitutes the interpolated solution into every constraint, including all seven cost equalities. This tests the predicted law against the full optimization over adaptive samplers.
+
+\section{Additivity and the sharp budget threshold}\label{blocks}
+
+We now compare generating several outputs on one input with generating one output on each of several inputs. For a product input set $X_1 \times \cdots \times X_m$, a \emph{local query} chooses one index $i$ and returns $q(x_i)$ for some $q \in {\mathcal Q} _i$. The sampler can interleave queries adaptively and can use all previous replies when deciding how to spend its remaining budget. No distribution on input strings is assumed.
+
+\begin{prop}[Exact direct sum]\label{direct-sum}
+For finite tasks satisfying Section~\ref{model}, with all input combinations permitted, local queries and the conditional product target $\bigotimes_{i=1}^m P_i$, the acuity is $\sum_{i=1}^m G_{{\mathcal Q} _i} (P_i)$. This lower bound holds even if only the output marginals on each input string are specified.
+\end{prop}
+
+\begin{proof}
+Choose a least favorable prior $\pi_i$ for each task using \eqref{minimax}. Average the joint cost under the product of these priors. For a fixed index $i$, sample the other inputs privately from their priors and simulate every query to those inputs without cost. Use the actual input for coordinate $i$, counting the queries addressed to it. Return only output $i$. Every fixed value of $x_i$ has the specified output law, including values outside the support of $\pi_i$, since all input combinations are allowed. Its average cost under $\pi_i$ is the expected number of queries to coordinate $i$ in the joint computation. This is at least $C_{\pi_i} (P_i)=G_{{\mathcal Q} _i} (P_i)$. Sum over $i$ and bound the average by the worst row. For the matching upper bound, run optimal one-coordinate samplers with independent randomization.
+\end{proof}
+
+The preceding proof charges each coordinate its own expected cost. By itself this says little about an algorithm that is permitted a small probability of error. An expectation bound leaves open the possibility of concentrating failures on a small subset of runs. The next theorem treats the entire output law under an absolute limit on the number of queries.
+
+\subsection{A hard cap on every run}
+
+Fix a single task and write $G=G_{\mathcal Q} (P)$. For each $x^m \in X^m$ prescribe the product distribution
+\[
+P^{\otimes m}_{x^m} (y^m)=\prod_{i=1}^m P_{x_i} (y_i).
+\]
+If $A_{x^m}$ denotes the output law of a block sampler, define for each integer $k\ge 0$
+\begin{equation}\label{epsilon}
+\varepsilon_m (k)=\min_{A:N_A \le k} \max_{x^m \in X^m}
+ \operatorname{TV} (A_{x^m},P^{\otimes m}_{x^m}).
+\end{equation}
+The cap applies to every input and every run, and only local queries are allowed. We use $\operatorname{TV} (\mu,\nu)=\max_B |\mu (B)-\nu (B)|$ on the entire output space. The minimum exists by the finite tree argument with the depth constraint. A sampler may correlate its approximate outputs arbitrarily. The largest guaranteed overlap with the target is $1-\varepsilon_m(k)$. For $0<\eta<1$ let
+\[
+B_m(\eta)=\min\{k\ge0:\varepsilon_m(k)\le\eta\}.
+\]
+
+\begin{thm}[Sharp budget threshold]\label{threshold}
+Under the finite assumptions of Theorem~\ref{dual-thm}, with arbitrary input strings and the local queries of Proposition~\ref{direct-sum}, for each fixed $R\ge 0$ with $R\ne G$,
+\begin{equation}\label{limit}
+\lim_{m \to \infty } \varepsilon_m (\lfloor mR\rfloor)
+ = \begin{cases}0 & {\text{if }} R>G_{\mathcal Q} (P), \\ 1 & {\text{if }} R<G_{\mathcal Q} (P).\end{cases}
+\end{equation}
+The error is at most $\exp (-c m)$ for $R>G$ and at least $1-2 \exp (-c m)$ for $R<G$. For each task, query family and rate $R$, the constant $c>0$ is uniform in $m$.
+\end{thm}
+
+A useful feature of Lemma~\ref{witness} is that its two inequalities have different roles. The bound on continuation value controls each query. The bound on terminal actions turns that control into a bound on a statistic of the final sample. We isolate this implication so that the same argument can be applied to another success criterion.
+
+\begin{lem}[Payoff bound for a capped sampler]\label{score-lemma}
+Suppose a prior $\pi$, a bounded function $V$ with $V(\pi)=0$, and a payoff $g$ satisfy \eqref{bellman}. For the analysis draw independent inputs $\xi_i$ from $\pi$. For any sampler with the cap in \eqref{epsilon} and any $a>R$,
+\begin{equation}\label{upper-score}
+\Pr (\sum_{i=1}^m g(\xi_i,Y_i)\ge m a)
+ \le \exp (-\frac{m(a-R)^2}{2 L^2 (R+1)}),
+\end{equation}
+where $L=1+2 \max (\|V\|_\infty,\|g\|_\infty)$.
+\end{lem}
+
+\begin{proof}
+Condition on the sampler's internal randomness. For a given query transcript the set of compatible input strings is a Cartesian product. Initially it is $X^m$. Each next choice is fixed by the transcript, and the observed reply restricts just one factor. Under the product prior the conditional distribution therefore remains a product, with factors $p_1,\ldots,p_m$. Only the factor addressed by a query changes.
+
+After $j$ queries consider the process
+\[
+Z_j=\sum_{i=1}^m V(p_i)-j.
+\]
+It starts at zero. By the second inequality in \eqref{bellman} its next increment has nonpositive conditional expectation. After stopping, keep the process constant until time $\lfloor m R\rfloor$. The sampler's output vector is now determined by its internal randomness and transcript.
+
+Extend the process for $m$ steps. At step $i$ of this extension disclose $\xi_i$ in the analysis and replace $V(p_i)$ by $g(\xi_i,Y_i)$. The unrevealed inputs retain their respective posterior distributions since the conditional law is a product. The first inequality in \eqref{bellman} gives nonpositive conditional mean for each of these increments as well. No such disclosure is made to the sampler or the recipient.
+
+The resulting supermartingale has at most $m(R+1)$ steps and increments bounded in absolute value by $L$. Its terminal value is $\sum_i g(\xi_i,Y_i)-N_A$. On the event in \eqref{upper-score} this is at least $m(a-R)$. The Azuma--Hoeffding inequality gives \eqref{upper-score} conditionally on the internal randomness, with a uniform bound that survives averaging.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{threshold}]
+Suppose $R>G$. On any fixed input string, take independent copies of an optimal reduced tree sampler. Their query counts are independent, each bounded by $n-1$ with mean at most $G$. If the next query would exceed the cap, stop and give an arbitrary output vector. Coupling the truncated and uninterrupted executions bounds the error on this string by the overflow probability. Since the count is integer, overflow means that the total exceeds $m R$. Hoeffding's inequality bounds the probability uniformly over strings by
+\[
+\exp (-\frac{2m(R-G)^2}{(n-1)^2}).
+\]
+
+Now suppose $R<G$. By \eqref{minimax} and continuity choose $\pi >0$ with $\mu =C_\pi (P)>R$. Use Lemma~\ref{witness} for this prior and fix $R<a<\mu$. Consider the event
+\[
+B=\{ \sum_{i=1}^m g(\xi_i,Y_i) \ge m a \}.
+\]
+We compare two joint laws, both with independent inputs drawn from $\pi$. Under the ideal law the pairs $(\xi_i,Y_i)$ are independent with joint probabilities $\pi_x P_x (y)$. Thus the summands are bounded and independent with mean $\mu$. By Hoeffding's inequality $B$ has probability at least $1-\exp (-c_1 m)$ for some $c_1>0$. Under the law induced by any capped sampler, Lemma~\ref{score-lemma} bounds its probability by $\exp (-c_2 m)$, where $c_2>0$ is independent of the sampler.
+
+These probabilities refer to an event involving the true inputs. We may use this event because the input marginal is the same in both laws. In fact their joint total variation equals
+\[
+\sum_{x^m} \pi^{\otimes m} (x^m) \operatorname{TV} (A_{x^m},P^{\otimes m}_{x^m}),
+\]
+as follows by summing absolute differences first within each row. This average is bounded above by the maximum row error and below by the gap in probabilities of $B$. Taking $c=\min (c_1,c_2)$ completes the proof.
+\end{proof}
+
+The input distribution chosen in this proof supplies a lower bound on a uniform guarantee. The guarantee holds for every input string. Above the threshold every string has small error. Below the threshold the string witnessing large error may depend on the sampler and on $m$. In particular, truncating any exact procedure shows that below the threshold there is a string on which it must exceed the cap with probability at least $1-2 \exp (-c m)$.
+
+\paragraph{An exact check on the slips.} The separating statistic can be seen directly for a string of separately variable signs. With a cap of $k$ inspections, $0\le k\le m$, let $\operatorname{Bin} (r,p)$ denote the binomial law with $r$ trials and success probability $p$. For this task,
+\begin{equation}\label{slip-check}
+\varepsilon_m (k)=\min_{\nu } \operatorname{TV} (\operatorname{Bin} (m,\frac{2}{3}), \nu * \operatorname{Bin} (m-k,\frac{1}{2})),
+\end{equation}
+where $\nu$ ranges over laws on $\{ 0,\ldots,k \}$ and $*$ denotes convolution.
+
+To prove the lower bound, take independent uniform inputs and count matches between the true signs and the answers. Cache repeated replies and, after the output is fixed, inspect additional slips if necessary to reach $k$ distinct slips. Conditional on the internal randomness and the entire record, the uninspected signs are still independent and uniform. Their match count has law $\operatorname{Bin} (m-k,\frac{1}{2})$ regardless of how many inspected signs were matched. If the latter count has law $\nu$, the total has the convolution in \eqref{slip-check}. Under the target law the count has distribution $\operatorname{Bin} (m,\frac{2}{3})$. Passing to counts can only decrease the joint total variation.
+
+For the reverse bound, choose $k$ positions uniformly, inspect them and draw $j$ from $\nu$. Match a uniformly chosen $j$ of these signs and reverse the others. Guess independently and uniformly elsewhere. On each fixed string, both the sampler and the target are uniform over match patterns conditional on their counts. The count therefore preserves all the total variation. This proves \eqref{slip-check}.
+
+For $m=2$ and $k=1$, exactly one match occurs with probability $\frac{1}{2}$ under every convolution in \eqref{slip-check} and $\frac{4}{9}$ under the target. The difference $\frac{1}{18}$ is the exact error, attained by copying the inspected sign with probability $\frac{8}{9}$. At general length the sampler can match at most $k$ inspected signs. Its count is therefore stochastically bounded by $k$ plus a binomial variable of mean $\frac{m-k}{2}$. The two means coincide when $k+\frac{m-k}{2}=\frac{2m}{3}$, or $k=\frac{m}{3}$. Below that rate, concentration separates the counts exponentially. In the general proof, the dual payoff takes the place of the match indicator.
+
+\paragraph{Scope of the limit.} If the same hidden sign is used $m$ times, one inspection suffices for exact sampling at every length. The allowed input strings then form the diagonal. The independent prior in the converse may put mass outside that set. The product requirement on the \emph{outputs} is equally important. For arbitrary binary input strings consider a different target that copies the entire string with probability $\frac{1}{3}$ and otherwise draws a uniform string. It has the correct individual sign marginals. A sampler using no queries that always draws a uniform string is within total variation $\frac{1}{3}$ of this correlated target for every length. Thus \eqref{limit} depends on the joint law.
+
+\subsection{A consequence for relation problems}
+
+In a relation problem each input $x$ has a nonempty set $F(x)$ of acceptable outputs in a finite alphabet. The algorithm may return any one of them. Let $G_F$ be the least worst-case expected number of queries for an always correct procedure. Write $B_m^F (\eta)$ for the least hard cap permitting all $m$ answers to be acceptable simultaneously with probability at least $1-\eta$ on every string. The sampler can choose any distribution on the acceptable answers. We adapt the converse of Theorem~\ref{threshold} to this freedom.
+
+\begin{cor}[Hard caps for finite relations]\label{relations}
+For the same local query model and every fixed $0<\eta <1$,
+\[
+\lim_{m \to \infty } \frac{B_m^F (\eta)}{m}=G_F.
+\]
+At any fixed rate below $G_F$, the probability of simultaneous success is exponentially small on some input string.
+\end{cor}
+
+\begin{proof}
+For the upper bound truncate independent copies of an optimal zero-error procedure as before. For the converse, replace $L(P)$ in \eqref{minimax} by the simplex of distributions over reduced trees satisfying $T(x) \in F(x)$ for all $x$. Finiteness implies that every zero-error procedure reduces to such a distribution. For $R<G_F$ choose $\pi >0$ so that the minimum average depth $d$ of a correct tree exceeds $R$.
+
+Set $g(x,y)=d-M \mathbf{1}_{y \notin F(x)}$ with $M>\frac{d}{\min_x \pi_x}$. A correct tree has nonpositive expected net payoff at $\pi$, and one attains zero. An incorrect tree makes an error on at least one input, so even before deducting query costs its expected payoff is strictly negative. Hence \eqref{plan-value} gives $V(\pi)=0$, and the same stopping and continuation arguments prove \eqref{bellman}. On simultaneous success the total payoff equals $m d$. Apply Lemma~\ref{score-lemma} with $a=d$. Averaging over input strings gives the asserted worst-string conclusion, hence the lower bound on the limit.
+\end{proof}
+
+For bit queries, Suruga~\cite[Theorem 1, equations (4) and (6)]{suruga26} obtained the limiting expected cost $(1-\eta)G_F$ per instance and bounds on the hard-cap limit. Belov, Erkhov and Osinenko~\cite[Theorems 2 and 10]{beo} subsequently proved the stronger estimate $B_m^F (\eta)=m G_F+O(\sqrt{m})$ and determined the exponential rate of success below threshold. Their result covers any separating family of binary queries by encoding each input as its vector of replies. Corollary~\ref{relations} gives a proof of the first-order statement for arbitrary finite reply sets using the payoff argument for sampling. We use $\eta >0$ for truncation and $\eta <1$ for the converse.
+
+\section{The critical budget}\label{question}
+
+Theorem~\ref{threshold} gives $B_m(\eta)/m\to G$ for every fixed $0<\eta<1$. The next step is to identify the scale of $B_m(\eta)-mG$. Equation~\eqref{slip-check} suggests a central limit scale for the signs. A sampler can inspect exactly the allowed number of slips and use a random number of deliberate reversals to adjust the distribution of the match count. Section~\ref{balanced} evaluates the resulting limit.
+
+Partial observations can lead to a different scale. Consider three possible inputs $o,a,b$ and the two questions $x=a$ and $x=b$. The required probabilities of output one are $p,p+u,p+u$, respectively, where $0<p<p+u<1$. On $o$, each question must be asked with probability at least $u$, by coupling executions on $o$ and the corresponding alternative. With probability $u$ ask both in random order until a match, outputting one exactly on a match. Otherwise draw a Bernoulli variable with parameter $p/ (1-u)$. The expected costs are
+\[
+2u,\quad \frac{3u}{2},\quad \frac{3u}{2}.
+\]
+If a fraction $r$ of the inputs differ from $o$, there is already expected slack $mru/ 2$. For small $r$, replace $u$ by $u-h$ throughout the algorithm, including in the denominator of the Bernoulli parameter. The output law on $o$ stays exact. The other $mr$ coordinates incur relative entropy of order $mrh^{2}$, while the saving on the common input is $2h$ per coordinate. At $r$ of order $h$, a bounded total divergence permits $h$ of order $m^{-1/ 3}$. This accounts for a saving of order $m^{2/ 3}$. We construct a sampler that adapts to the unknown $r$ and prove a matching bound for arbitrary joint strategies.
+
+\subsection{Relaxing the exactness constraints}\label{scales}
+
+For each input let $F_{x}=\operatorname{supp} P_{x}$. A \emph{valid} sampler returns an element of $F_{x}$ almost surely for every $x$. For $S\subseteq X$ let $C(S)$ be the minimum worst-case expected cost of a valid sampler whose law is exact on $S$. Validity and the cost bound still apply on \emph{all} inputs. Thus $C(X)=G$ and $C(\emptyset )$ is the zero-error cost of the relation $F$.
+
+Start with $S_{0}=X$. Whenever $C(S_{j})=G$, form
+\begin{equation}\label{iteration}
+S_{j+1}=\{ x:\mathbb{E} _{x}N_{A}=G\text{ for every optimizer of }C(S_{j})\} .
+\end{equation}
+Stop at a fixed point, or at the first $d$ with $C(S_{d})<G$. Call these outcomes \emph{stabilization} and \emph{a drop at level} $d$. The three-input example gives $S_{1}=\{ o\}$ by the coupling bound and the given sampler. A constant Bernoulli law of parameter $p$ then costs zero. The drop is at level one.
+
+The iteration is decreasing. While the value stays $G$, relaxing row constraints enlarges the optimal set, so the next set of tight constraints can only shrink. Each such set is nonempty, since otherwise averaging finitely many optimizers would make every constraint slack. The procedure stops after at most $n$ updates. For a deterministic target, validity alone fixes the law and the procedure stabilizes.
+
+\begin{thm}[Scale of the correction]\label{scale-thm}
+Fix $0<\eta <1$. In the model of \eqref{acuity} and \eqref{epsilon}, stabilization implies
+\[
+B_{m}(\eta )=mG+O_{\eta}(\sqrt{m}).
+\]
+If the first drop is at level $d$, put
+\begin{equation}\label{powers}
+q=2+\frac{1}{2^{d}-1},\quad \beta =1-\frac{1}{q}=\frac{2^{d}}{2^{d+1}-1}.
+\end{equation}
+Then
+\begin{equation}\label{scaling}
+mG-B_{m}(\eta )=\Theta _{\eta}(m^{\beta}).
+\end{equation}
+In this case $\varepsilon_m(k_{m})\to 0$ whenever $(mG-k_{m})_{+}=o(m^{\beta})$, including $k_{m}=\left\lfloor mG\right\rfloor$. Every finite drop level occurs.
+\end{thm}
+
+The constants may depend on the task. The first conclusion permits a zero correction. If $G=0$, all rows coincide and every cap suffices. The analysis through Section~\ref{volatility} assumes $G>0$.
+
+\subsection{Quantitative form}
+
+Write $e_{m}(h)=\varepsilon_m(\left\lfloor m(G-h)\right\rfloor )$ for $0<h<G$. In the stable case set $q=2$. We prove that for some $c,C,h_{0}>0$ and $0<h<h_{0}$,
+\begin{equation}\label{hard}
+1-e_{m}(h)\le \exp (-cmh^{q}).
+\end{equation}
+In the drop case, when $mh\ge 1$, we also prove
+\begin{equation}\label{easy}
+e_{m}(h)\le \sqrt{1-\exp (-Cmh^{q})}+C\exp (-cmh^{2}).
+\end{equation}
+Constants may change between occurrences. Thus at a fixed deficit $tm^{\beta}$ with $t>0$ in the drop case,
+\[
+\begin{aligned}0<1-\exp (-ct^{q})&\le \liminf _{m}e_{m}(tm^{-1/ q})\\ &\le \limsup _{m}e_{m}(tm^{-1/ q})\le \sqrt{1-\exp (-Ct^{q})}<1.\end{aligned}
+\]
+Section~\ref{sharp} identifies the limit inside these bounds for every drop level. If $h\to 0$ and $mh^{q}\to \infty$ in the drop case, the negative logarithm of the optimal overlap has order $mh^{q}$. Indeed the last term of \eqref{easy} is negligible compared with $\exp (-Cmh^{q})$ since $q>2$.
+
+To obtain Theorem~\ref{scale-thm} in the drop case, take $h=tm^{-1/ q}$ and then choose $t$ large or small. Sending $t$ to zero after the limit superior proves the assertion for smaller deficits by monotonicity. In the stable case \eqref{hard} supplies the lower bound on the budget. For the upper bound, Lemma~\ref{prune} reduces the problem to finitely many trees of depth at most $D=n-1$. The simplex of their mixtures gives attainment in \eqref{acuity} and in each relaxation. Independent copies of an optimal mixture have bounded costs with means at most $G$. Truncating at $\left\lfloor m(G+h)\right\rfloor$ gives error at most $\exp (-2mh^{2}/ D^{2})$ by coupling and Hoeffding's inequality.
+
+\subsection{A certificate at each level}
+
+Write $T(x)$ and $d_{T}(x)$ for the output and depth of a reduced tree. A valid tree has $T(x)\in F_{x}$ for all $x$. Every valid sampler reduces to a mixture of valid trees. This also shows how to perform \eqref{iteration}. After minimizing the cost bound, minimize the cost on each input in turn over the optimal face.
+
+\begin{lem}[Tight rows and payoffs]\label{levels-lemma}
+Suppose $C(S)=G$ and let $U$ be the set of rows tight in every optimum. Some optimum has strict slack on every row outside $U$. There are a probability vector $\pi$ with support exactly $U$ and an array $z$ vanishing off the rows in $S$ such that
+\begin{equation}\label{cert}
+\sum _{y}P_{x}(y)z(x,y)=0,\quad \sum _{x}z(x,T(x))\le \sum _{x}\pi _{x}d_{T}(x)-G
+\end{equation}
+for every $x$ in the first identity and every valid tree $T$ in the second.
+\end{lem}
+
+\begin{proof}
+Average one optimizer witnessing slack for each row where slack is possible, using any optimizer if there are no such rows. For the dual, minimize a free scalar $b$ over mixtures of valid trees with row costs at most $b$ and prescribed output probabilities on $S$. The cost multipliers $\pi$ are nonnegative and sum to one. Write $a(x,y)$ for the free row-law multipliers, zero outside $S$, and $l$ for the multiplier of the mixture normalization. Dual feasibility and optimality read
+\[
+l+\sum _{x}a(x,T(x))\le \pi \cdot d_{T},\quad l+\sum _{x,y}P_{x}(y)a(x,y)=G.
+\]
+Strict complementarity for finite linear programs permits an optimal pair with $\pi _{x}>0$ at every always-tight constraint. Complementary slackness against every primal optimum excludes all other rows. Center each row of $a$ under $P_{x}$ to get \eqref{cert}.
+\end{proof}
+
+\section{Upper and lower bounds on the overlap}\label{converse}
+
+The support of the cost multiplier in \eqref{cert} can be smaller than the set of rows on which the payoff is nonzero. We preserve all constraints by mixing certificates from successive relaxations. The powers in \eqref{powers} keep the second moments of the contributions on the same scale.
+
+\subsection{Mixing the certificates}
+
+In the drop case define, for $0<h<1$,
+\begin{equation}\label{weights}
+t_{j}=h^{\frac{2^{d-j}-1}{2^{d}-1}}\quad (0\le j\le d).
+\end{equation}
+Then $t_{0}=h$, $t_{d}=1$ and
+\begin{equation}\label{balance}
+\frac{t_{j+1}^{2}}{t_{j}}=h^{2-q}\quad (0\le j<d).
+\end{equation}
+Conversely these equations determine $q$. The exponents $a_{j}$ of $h$ satisfy $a_{j+1}=(a_{j}+2-q)/ 2$, with $a_{0}=1$ and $a_{d}=0$.
+
+Take the pairs $(\pi _{j},z_{j})$ of Lemma~\ref{levels-lemma} for $S_{j}$, $0\le j<d$. Give pair $j$ weight $t_{j+1}$ and add the pair $(u,0)$ of weight $\rho h$, where $u$ is uniform on $X$ and $\rho >0$ is a fixed small constant. Normalize the weights to sum to one. Write $w_{j},w_{*}$ for the normalized weights and $p,z$ for the combined prior and array. In the stable case use just the pair of the fixed point, with weight one before adding the uniform term and normalizing. In both cases set
+\[
+\mu =(1-w_{*})G,\quad g(x,y)=\mu +\frac{z(x,y)}{p_{x}}.
+\]
+Choose $\rho$ so that $\mu \ge G-h/ 4$. For $\xi$ of law $p$, \eqref{cert} gives
+\begin{equation}\label{means}
+\mathbb{E} g(\xi ,T(\xi ))\le \mathbb{E} d_{T}(\xi ),\quad \mathbb{E} (g(\xi ,Y)\mid \xi )=\mu
+\end{equation}
+for valid $T$ and for $Y$ from the prescribed row, respectively.
+
+Three estimates hold uniformly as $h$ decreases.
+\begin{equation}\label{moments}
+\min _{x}p_{x}\ge ch,\quad \max _{x,y}\left|g(x,y)\right|\le C/ h,\quad \sum _{x}p_{x}\max _{y}\left|g(x,y)\right|^{2}\le Ch^{2-q}.
+\end{equation}
+The first two follow from the uniform term and bounded arrays. For the third, on $S_{j}$ the prior is at least $ct_{j}$, from the preceding certificate when $j>0$ and from the uniform term when $j=0$. Thus the contribution of $w_{j}z_{j}/ p$ to the second moment is at most $C\frac{t_{j+1}^{2}}{t_{j}}$. Apply \eqref{balance} and the triangle inequality in $L^{2}$ for a fixed number of terms. At a fixed point the certificate is zero off the support of its own prior, giving the bound with $q=2$.
+
+\subsection{A product inequality}
+
+Put $\lambda =\kappa h^{q-1}$ for a sufficiently small fixed $\kappa >0$. Use reward zero on an invalid answer and define, for any belief $r$,
+\[
+W(r)=\max _{T}\mathbb{E} _{r}[\mathbf{1}_{T(\xi )\in F_{\xi}}\exp (\lambda (g(\xi ,T(\xi ))-d_{T}(\xi )))].
+\]
+The maximum includes trees with invalid outputs. For $\xi$ of law $p$ and $Y$ drawn from the prescribed row,
+\begin{equation}\label{mgf}
+W(p)\le \exp (C\lambda ^{2}h^{2-q}),\quad \mathbb{E} \exp (-\lambda (g(\xi ,Y)-\mu ))\le \exp (C\lambda ^{2}h^{2-q}).
+\end{equation}
+For valid trees and the ideal sample, use \eqref{means}, \eqref{moments} and $\exp (v)\le 1+v+Cv^{2}$ for bounded $v$. For an invalid tree the constant term in the expansion is at most $1-ch$. The absolute linear contribution is at most $C\lambda$, since $\sum _{x}p_{x}\max _{y}\left|g(x,y)\right|$ is bounded by the sum of the absolute array entries plus $G$. As $\lambda \le \kappa h$, the missing mass absorbs this term. This step accounts for constraints at zero entries of $P$.
+
+Let $M$ be the joint law of independent inputs of law $p$ and a capped sampler's answers. Let $L$ have the same inputs and the target product output. Set $Z=\sum _{i}(g(\xi _{i},Y_{i})-\mu )$, and let $E$ denote validity of all answers. We claim
+\begin{equation}\label{tensor}
+\mathbb{E} _{M}[\mathbf{1}_{E}\exp (\lambda Z)]\le \exp (\lambda (k-m\mu ))W(p)^{m}.
+\end{equation}
+For the analysis, condition on the sampler's randomness. A transcript restricts the possible strings to a Cartesian product, since each reply constrains just one coordinate. The current posterior is therefore a product. For any query with reply probabilities $r(u)$ and posteriors $r^{u}$, querying first and continuing optimally gives
+\[
+\exp (-\lambda )\sum _{u}r(u)W(r^{u})\le W(r).
+\]
+Pruning a redundant query only increases a nonnegative discounted payoff. Hence the product of current $W$ values multiplied by $\exp (-\lambda N)$ is a supermartingale in the number $N$ of queries. At termination each $W$ dominates the reward for the chosen output on that coordinate. Posterior independence gives the conditional product of those rewards. Use $N\le k$, then average over the internal randomness, to obtain \eqref{tensor}.
+
+For $k=\left\lfloor m(G-h)\right\rfloor$, the joint overlap is at least one minus the maximum row error. By Cauchy--Schwarz and $L(E)=1$ it satisfies
+\[
+\begin{aligned}\sum \min (L,M)&\le \sum \sqrt{LM}\\ &\le (\mathbb{E} _{L}\exp (-\lambda Z)\cdot \mathbb{E} _{M}[\mathbf{1}_{E}\exp (\lambda Z)])^{1/ 2}\\ &\le \exp (-3m\lambda h/ 8+Cm\lambda ^{2}h^{2-q}).\end{aligned}
+\]
+The last step uses \eqref{mgf} and \eqref{tensor}. The two terms in the exponent have the same power of $h$, but one is linear and one quadratic in $\kappa$. Choosing $\kappa$ small proves \eqref{hard}. This argument remains informative even when $mh^{q}$ is a small positive constant.
+
+\subsection{A sampler that adapts to the composition}
+
+Assume a drop at $d$. Take one optimal mixture $A_{j}$ for each $S_{j}$ with strict slack on all rows outside $S_{j+1}$, setting $S_{d+1}=\emptyset$. Use a common positive lower bound $b$ on those slacks. Denote the empirical proportions of a fixed input string by $p$. Let $r_{j}=p(X\setminus S_{j})$, so $r_{0}=0$ and $r_{d+1}=1$.
+
+Choose $H$ large enough that $bH/ 2>2D+3$. Inspect $\left\lceil mh\right\rceil$ independent uniform indices with replacement, identifying each selected input with at most $D$ queries. Write $\hat{r}_{j}$ for the estimated proportions. Take the first $j<d$ for which $\hat{r}_{j+1}\ge Ht_{j}$, defaulting to $j=d$ if none qualifies. Except for probability $C\exp (-cmh^{2})$,
+\begin{equation}\label{cross}
+r_{j}\le 2Ht_{j-1}\quad (j>0),\quad r_{j+1}\ge Ht_{j}/ 2\quad (j<d).
+\end{equation}
+Indeed each threshold is at least $Hh$. A multiplicative Chernoff bound, comparing against half and twice the threshold, applies to each of the finitely many tests. This comparison also covers fractions at the threshold.
+
+Generate all outputs afresh. Independently at each position use $A_{j}$ with probability $\alpha _{j}=h/ t_{j}$ for $j<d$ or $\alpha _{d}=Hh$ for $j=d$, and use $A_{0}$ otherwise. On the event \eqref{cross} the mean cost of these $m$ runs is at most $m(G-bHh/ 2)$. The pilot costs at most $2Dmh$. Hoeffding's inequality bounds the chance of truncation by $\exp (-cmh^{2})$. On overflow stop before violating the cap and return any answer.
+
+For a channel $A$ supported on the allowed entries, write
+\begin{equation}\label{chi}
+f_{x}(A)=\sum _{y\in F_{x}}\frac{(A_{x}(y)-P_{x}(y))^{2}}{P_{x}(y)}.
+\end{equation}
+These quantities are bounded by a task-dependent constant. The mixture differs from $P$ only off $S_{j}$ and its row divergence there is at most $C\alpha _{j}^{2}$. For $j=0$ the divergence is zero. Otherwise \eqref{balance} and \eqref{cross} give
+\begin{equation}\label{chi-upper}
+\sum _{x}p_{x}f_{x}((1-\alpha _{j})P+\alpha _{j}A_{j})\le Ct_{j-1}\frac{h^{2}}{t_{j}^{2}}=Ch^{q}.
+\end{equation}
+Here and below a sampler in a channel expression denotes its output matrix. Conditional on a good pilot the untruncated product has relative entropy from the target at most $Cmh^{q}$, by additivity and $\operatorname{KL} \le \chi ^{2}$. For distributions $U,V$ the affinity $\sum \sqrt{UV}$ is at least $\exp (-\operatorname{KL} (U\Vert V)/ 2)$ by Jensen's inequality. Cauchy--Schwarz bounds total variation by the square root of one minus squared affinity. Average over pilots and add the two failure probabilities to obtain \eqref{easy}.
+
+The two uses of \eqref{balance} are dual. A rare row is expensive in the second moment of a lower-bound score because its coefficient is divided by a small prior. The same row tolerates a larger distortion of its output law because it occurs at few positions.
+
+\section{The exact limiting curve after a drop}\label{sharp}
+
+The two exponential bounds have different constants. To find the limit at fixed rescaled deficit we optimize a different single-input quantity. Let $\Lambda$ be the simplex of mixtures of valid reduced trees. Use $A$ for such a mixture, $c_{x}(A)$ for its expected query count and $f_{x}(A)$ for \eqref{chi}. For sufficiently small $h>0$ set
+\begin{equation}\label{jdef}
+J(h)=\max _{p\in \Delta (X)}\min _{A\in \Lambda :p\cdot c(A)\le G-h}p\cdot f(A).
+\end{equation}
+The minimization constrains the mean cost under $p$ for a single copy.
+
+\begin{thm}[Limit under a drop]\label{exact-thm}
+Suppose the first drop occurs at $d$. With $q,\beta$ given by \eqref{powers},
+\begin{equation}\label{constant}
+K=\lim _{h\to 0^{+}}\frac{J(h)}{h^{q}}\in (0,\infty ).
+\end{equation}
+If $(mG-k_{m})/ m^{\beta}\to t\in \mathbb{R}$, then
+\begin{equation}\label{profile}
+\lim _{m}\varepsilon_m(k_{m})=2\Phi (\frac{1}{2}\sqrt{K(t_{+})^{q}})-1,
+\end{equation}
+where $\Phi$ is the standard normal distribution function and $t_{+}=\max (t,0)$. For every fixed $0<\eta <1$,
+\begin{equation}\label{budget}
+B_{m}(\eta )=mG-(\frac{4(\Phi ^{-1}((1+\eta )/ 2))^{2}}{K})^{1/ q}m^{\beta}+o(m^{\beta}).
+\end{equation}
+\end{thm}
+
+The limit uses a normal shift because small changes of many probabilities have a Gaussian log likelihood. We establish optimality of the shift over all joint samplers by testing both the sum of a score and the sum of its squares.
+
+\subsection{Existence of the constant}
+
+A valid mixture costs strictly less than $G$ on every input, by the drop. Thus \eqref{jdef} has uniform strict feasibility for small $h$. For each $p$ use the true fractions $r_{j}$ instead of estimates in the choice leading to \eqref{cross}. The mixture in \eqref{chi-upper} is feasible without the pilot and has $p\cdot f\le Ch^{q}$. Conversely take $p,g$ from \eqref{means}. For any feasible mixture at this $p$ the mean score under $pP$ exceeds its mean under $pA$ by at least $3h/ 4$. Here $pP$ denotes the joint law of input and output. By Cauchy--Schwarz,
+\[
+(\frac{3h}{4})^{2}\le (\mathbb{E} _{pP}g^{2})(p\cdot f(A))\le Ch^{2-q}(p\cdot f(A)).
+\]
+This proves $ch^{q}\le J(h)\le Ch^{q}$.
+
+All constraints and objectives in \eqref{jdef} are polynomial in the variables, with fixed real coefficients. The Tarski--Seidenberg projection theorem and rationality of $q$ imply that $J(h)/ h^{q}$ is semialgebraic. If its lower and upper limits differed, a strictly intermediate level would have a strict superlevel set alternating infinitely often near zero. A semialgebraic subset of the real line is a finite union of points and intervals. This proves \eqref{constant}. The reasoning gives a finite characterization of $K$ even when the programs are large.
+
+\subsection{Controlling every row}
+
+We give a uniform bound on the perturbations needed in \eqref{jdef}. Put
+\[
+\psi (u)=\min _{A\in \Lambda}\max _{x}(f_{x}(A)+u(c_{x}(A)-G)).
+\]
+For small $h$, convex duality for the mean constraint gives
+\begin{equation}\label{lagrange}
+J(h)=\max _{u\ge 0}(\psi (u)+uh).
+\end{equation}
+Indeed the suprema over $p$ and $u$ commute, and for fixed $u$ the payoff is linear in $p$, continuous and convex in the mixture. Apply finite-dimensional minimax. A common strictly feasible mixture bounds the maximizing multipliers on a compact interval, so all maxima are attained. The exact optimum gives $\psi (u)\le 0$.
+
+\begin{lem}[Uniform restrictions]\label{uniform}
+For a sufficiently large constant $L$, the value of \eqref{jdef} is unchanged if the inner minimization is restricted, for every $p$, to
+\begin{equation}\label{restricted}
+\Lambda _{h}=\{ A\in \Lambda :c_{x}(A)\le G,\quad f_{x}(A)\le Lh^{q-1}\text{ for every }x\} .
+\end{equation}
+Moreover for each $p$ the restricted minimum is at most $J(h)$.
+\end{lem}
+
+\begin{proof}
+Take $U=L_{0}h^{q-1}$, with $L_{0}$ so large that $J(2h)\le Uh/ 2$. At $0<u\le U$ any minimizer in $\psi (u)$ has $c_{x}\le G$ and $f_{x}\le uG$ for every row, since $\psi (u)\le 0$. At zero take an exact optimum. Choose $L\ge GL_{0}$. The restricted version of $\psi$ therefore agrees on $[0,U]$. Also
+\[
+\psi (U)\le J(2h)-2Uh\le -3Uh/ 2.
+\]
+An optimizer there has every cost at most $G-3h/ 2$. It gives strict feasibility for the restricted program. For $u>U$, using this same mixture bounds the restricted value plus $uh$ by $\psi (U)+Uh-(u-U)h/ 2$. This cannot increase the maximum. Applying \eqref{lagrange} to the restricted set proves the lemma.
+\end{proof}
+
+\subsection{Achievability by independent small perturbations}
+
+It suffices to consider $h=G-k_{m}/ m>0$ with $mJ(h)\to v\in (0,\infty )$. Then $\sqrt{m}h\to \infty$ by $q>2$. Let $\theta =(\sqrt{m}h)^{-1/ 4}$ and $h'=(1+\theta )h$. Fully identify $\left\lceil \sqrt{m}\right\rceil$ independent uniform indices with replacement. If $p$ is the empirical distribution of the input string, the estimate $\hat{p}$ satisfies
+\[
+\max _{x}\frac{\left|\hat{p}_{x}-p_{x}\right|}{p_{x}+h}=O_{P}(\theta ^{2})
+\]
+uniformly over strings. Indeed the variance in each numerator before taking absolute values is at most $p_{x}/ \sqrt{m}$, and $p_{x}/ (p_{x}+h)^{2}\le 1/ (4h)$.
+
+Use Lemma~\ref{uniform} at $\hat{p},h'$ to select a mixture $A$. For any nonnegative vector $b$, the absolute discrepancy of its two averages is at most the displayed maximum times $p\cdot b+h\sum _{x}b_{x}$. Apply this to $G-c$ and $h^{1-q}f$, both nonnegative and uniformly bounded. The lower bound $\hat{p}\cdot (G-c)\ge h'$ and the upper bound $\hat{p}\cdot f\le J(h')$ yield, with probability tending to one,
+\begin{equation}\label{pilot}
+p\cdot c\le G-h-\theta h/ 2,\quad p\cdot f\le J(h)+o(h^{q}).
+\end{equation}
+For the second bound we used $J(h')/ J(h)\to 1$. The estimates are uniform, for instance by requiring the displayed maximum to be at most $\theta ^{3/ 2}$.
+
+Run the selected sampler independently on all $m$ coordinates, discarding the pilot data except for the choice of $A$. Since $m\theta h$ dominates $\sqrt{m}$, the pilot cost and the probability of exceeding the cap after allowing for that cost are negligible on the indicated scale. More precisely, the former is at most $D\left\lceil \sqrt{m}\right\rceil$ and the latter tends to zero by Hoeffding's inequality on \eqref{pilot}. Truncate as before.
+
+Conditional on a good pilot, write $r_{x}(y)=A_{x}(y)/ P_{x}(y)-1$ on allowed pairs. Then $\max \left|r_{x}(y)\right|=o(1)$ by \eqref{restricted} and finiteness. Under the target product distribution the independent variables $r_{x_{i}}(Y_{i})$ are centered and have total variance $mp\cdot f$. Along any subsequence for which this tends to $w\le v$ the log likelihood ratio satisfies
+\[
+\sum _{i}\log (1+r_{x_{i}}(Y_{i}))\Rightarrow \mathcal{N} (-w/ 2,w).
+\]
+Indeed the sum of the squares converges in probability to $w$ by its variance bound $\max \left|r\right|^{2}mp\cdot f$. The cubic remainder vanishes, and the linear term satisfies the triangular array central limit theorem, with the degenerate case following by Chebyshev. Here and below $\mathcal{N} (b,v)$ denotes a normal law with mean $b$ and variance $v$.
+
+Total variation is the target expectation of $(1-\exp (z))_{+}$ evaluated at this log likelihood ratio. The integrand is bounded and continuous. The resulting limit is $2\Phi (\sqrt{w}/ 2)-1$, by integration of the normal densities. Taking subsequences of the bounded variances proves the upper bound uniformly on good pilots and strings. Mixing over pilots and accounting for truncation gives the desired upper limit with $w$ replaced by $v$.
+
+\subsection{A separating score at the critical scale}
+
+Fix the same sequence $h$, put $R=G-h$, and abbreviate $J=J(h)$. Choose jointly maximizing $p$ and $u=2a$ in the dual representation before interchanging $p$ and the minimizing mixture in \eqref{lagrange}. Thus
+\[
+\min _{A\in \Lambda}p\cdot (f(A)+2a(c(A)-R))=J.
+\]
+Since $J>0$ while $\psi (0)=0$, we have $a>0$. Comparing the dual values at $h$ and $2h$ gives $2ah\le J(2h)-J(h)$, so $a=O(h^{q-1})$. At this $p$, Lemma~\ref{uniform} gives a constrained optimizer $A$ in $\Lambda _{h}$. It must have $p\cdot c(A)=R$, $p\cdot f(A)=J$ and minimize the displayed Lagrangian, since its value there is at most $J$.
+
+Put $r_{x}(y)=A_{x}(y)/ P_{x}(y)-1$ on allowed pairs. Differentiating along a segment to any valid tree $T$ gives
+\begin{equation}\label{gradient}
+\mathbb{E} _{p}[r_{x}(T(x))+ad_{T}(x)]\ge J+aR.
+\end{equation}
+Indeed the directional derivative of the quadratic part divided by two is $\mathbb{E} _{p}r_{x}(T(x))-J$. In particular $\max \left|r\right|=O(h^{(q-1)/ 2})$ there.
+
+For the block argument we need a full-support prior and an inequality for \emph{every} tree. Choose $\gamma$ with $\sqrt{J}=o(\gamma )$ and $\gamma =o(h)$, possible because $q>2$. Set $p'=(1-\gamma )p+\gamma u_{0}$ with $u_{0}$ uniform. Define
+\begin{equation}\label{extended}
+\ell (x,y)=\begin{cases} \frac{(1-\gamma )p_{x}}{p'_{x}}r_{x}(y)&\quad \text{if }y\in F_{x}\\ L_{1}\sqrt{J}/ \gamma &\quad \text{if }y\notin F_{x}\end{cases}.
+\end{equation}
+Here $L_{1}$ is a sufficiently large fixed constant. The entire array tends uniformly to zero. On valid trees, \eqref{gradient} gives
+\begin{equation}\label{alltrees}
+\mathbb{E} _{p'}[\ell (x,T(x))+ad_{T}(x)]\ge (1-\gamma )(J+aR).
+\end{equation}
+On an invalid tree at least one forbidden pair contributes $L_{1}\sqrt{J}/ n$. The total absolute contribution of allowed pairs is at most $C\sqrt{J}$ by Cauchy--Schwarz and the positive minimum of the nonzero entries of $P$. Since $J+aR=o(\sqrt{J})$, \eqref{alltrees} holds for invalid trees too.
+
+Under $p'P$ the score has conditional mean zero on every row. Its second moment is $J+o(J)$. In fact changing the weights from $p_{x}$ to $(1-\gamma )^{2}p_{x}^{2}/ p'_{x}$ loses at most $\gamma J+C\gamma h^{q-1}$ by \eqref{restricted}. Consequently under the ideal joint law
+\begin{equation}\label{ideal}
+\sum _{i}\ell (\xi _{i},Y_{i})\Rightarrow \mathcal{N} (0,v),\quad \sum _{i}\ell (\xi _{i},Y_{i})^{2}\to v\text{ in probability}.
+\end{equation}
+This follows from vanishing maximal size, independence and the sum of the variances, just as in the upper bound.
+
+\subsection{Variance under adaptation on typical outputs}
+
+Use independent inputs of law $p'$ and a sampler with cap $k_{m}$. For a nonempty candidate set $S$ define
+\[
+W(S)=\min _{T}\mathbb{E} _{p'(\cdot \mid S)}[\ell (x,T(x))+ad_{T}(x)],
+\]
+where trees start with candidates $S$ and may return any label. By \eqref{alltrees} and full identification with an output minimizing the row score,
+\begin{equation}\label{wbound}
+(1-\gamma )(J+aR)\le W(X),\quad W(S)\le aD.
+\end{equation}
+The latter bound holds because there is an allowed output of score at most zero on each row. Let $\delta =\max \left|\ell\right|+aD=o(1)$, which also bounds $\left|W\right|$.
+
+Condition on the internal randomness for the posterior argument. As in \eqref{tensor}, the input coordinates stay conditionally independent. Prune redundant queries and pad with idle steps to the cap. Once the output vector has been fixed, reveal the true inputs one at a time in the analysis, replacing each coordinate value by its terminal score. At step $j$ write $u_{j}$ for the previous value of the coordinate being changed, $\Delta _{j}$ for its increment and $I_{j}$ for the indicator of a paid query. Use zeros for idle steps. Write $E_{j}$ for expectation given the past. Define three processes starting at zero by their increments
+\[
+\Delta A_{j}=E_{j}\Delta _{j}+aI_{j},\quad \Delta M_{j}=\Delta _{j}-E_{j}\Delta _{j},\quad \Delta B_{j}=E_{j}(\Delta _{j}^{2}).
+\]
+The first is nonnegative, since the optimal plan may start with the chosen query or stop with the chosen output. Thus $A$ is increasing, $M$ a martingale and $B$ increasing and predictable. Use letters without subscripts for terminal values. With $\ell _{i}=\ell (\xi _{i},Y_{i})$, \eqref{wbound} gives
+\begin{equation}\label{drift}
+\sum _{i}\ell _{i}=mW(X)-aN+A+M\ge mJ+A+M-o(1).
+\end{equation}
+Indeed $N\le mR$ and $m\gamma (J+aR)=o(1)$.
+
+Choose $\tau _{m}\to 0$ slowly enough that the concentration assertion of \eqref{ideal} holds within $\tau _{m}$ with probability tending to one. Consider the event
+\begin{equation}\label{test}
+E=\{ \sum _{i}\ell _{i}\le v/ 2,\quad \left|\sum _{i}\ell _{i}^{2}-v\right|\le \tau _{m},\quad Y_{i}\in F_{\xi _{i}}\text{ for all }i\} .
+\end{equation}
+We will show that the predictable quadratic variation $\langle M\rangle$ is $v+o_{P}(1)$ on $E$. Statements in probability on an event mean that the intersection of the event and the exceptional set has probability tending to zero.
+
+We first bound a cost term by tracking queries on each coordinate separately. For each coordinate its current $W$ plus $a$ times its accumulated queries is a submartingale up to the start of the terminal disclosures. For $1\le r\le D$, stop just before query number $r$ to that coordinate, or at the start of disclosures if that query never occurs. The next query is chosen from the known history, so this is a bounded stopping time. Since a coordinate has at most $D$ queries after pruning, the stopped value of $W$ has expectation at least $-aD$. It is bounded above by $aD$ pointwise. Its absolute first moment is therefore at most $3aD$. Summing over these stopping times and coordinates gives
+\begin{equation}\label{small}
+\mathbb{E} [a\sum _{j}I_{j}\left|u_{j}\right|]\le 3ma^{2}D^{2}=o(1),
+\end{equation}
+since $ma^{2}=O(mh^{q}h^{q-2})=o(1)$. This is a second use of $q>2$.
+
+Telescoping the squares of the coordinate values gives
+\begin{equation}\label{squares}
+\sum _{i}\ell _{i}^{2}-mW(X)^{2}=B+2\sum _{j}u_{j}(\Delta A_{j}-aI_{j})+L,
+\end{equation}
+where $L$ is the centered martingale of square increments. A square changes by at most $2\delta \left|\Delta _{j}\right|$, so $\Delta \langle L\rangle _{j}\le 4\delta ^{2}\Delta B_{j}$.
+
+For clarity, if a martingale $Z$ starts at zero and satisfies $\Delta \langle Z\rangle _{j}\le b^{2}\Delta B_{j}$, then $Z/ (1+B)=O_{P}(b)$ uniformly. The martingale with increments $\Delta Z_{j}/ (1+B_{j})$ has second moment at most $b^{2}$, since $B_{j}$ is predictable and the sum of $\Delta B_{j}/ (1+B_{j})^{2}$ is bounded by the integral of $(1+x)^{-2}$ over the positive half-line. Summation by parts bounds $\left|Z\right|/ (1+B)$ by twice its running absolute maximum after this transformation. Apply Doob's inequality.
+
+It follows that $M=O_{P}(1+B)$ and $L=O_{P}(\delta (1+B))$. On $E$, \eqref{drift} implies $A\le O(1)+\left|M\right|$. In \eqref{squares} the contribution involving $A$ is at most $2\delta A$ in absolute value. By \eqref{small} and $mW(X)^{2}=o(1)$ we obtain
+\[
+\left|B-v\right|/ (1+B)=o_{P}(1)\quad \text{on }E.
+\]
+Thus $B=v+o_{P}(1)$ and $A=O_{P}(1)$ there. Finally
+\[
+0\le B-\langle M\rangle =\sum _{j}(E_{j}\Delta _{j})^{2}\le 2(2\delta +a)A+2a^{2}k_{m}=o_{P}(1)\quad \text{on }E,
+\]
+using $0\le \Delta A_{j}\le 2\delta +a$. This proves the variance claim.
+
+\subsection{Completion of the converse}\label{completion}
+
+The variance control is local to \eqref{test}. To use a central limit theorem without conditioning, choose $b_{m}\to 0^{+}$ so slowly that on $E$, except for probability $o(1)$, the terminal predictable variance lies within $b_{m}$ of $v$. Stop the martingale \emph{before} any step that would raise this variance above $v+b_{m}$. The prospective increase is known from the past. Fill the remaining variance with independent random signs times predictable amplitudes at most $4\delta$, using zeros to pad to a deterministic length. The resulting martingale has deterministic terminal predictable variance $v+b_{m}$ and uniformly vanishing increments.
+
+For completeness, for each fixed real $t$ the conditional characteristic function of an increment with conditional variance $b$ is $1-t^{2}b/ 2+O_{t}(\delta b)$. Multiply by $\exp (t^{2}b/ 2)$ and telescope the conditional expectations of $\exp (itM_{j}+t^{2}\langle M\rangle _{j}/ 2)$ for the modified process. The accumulated error is $O_{t}(\delta )$ since the total variance is bounded deterministically. The modified martingale at the terminal time therefore converges in distribution to $\mathcal{N} (0,v)$.
+
+On $E$ outside the exceptional set, no stopping occurred and the added variance is at most $2b_{m}$. Conditional Chebyshev makes the added noise $o_{P}(1)$ there. By \eqref{drift} the original martingale on $E$ is at most $-v/ 2+o(1)$. Hence the sampler gives $E$ probability at most $\Phi (-\sqrt{v}/ 2)+o(1)$, whereas \eqref{ideal} gives it probability $\Phi (\sqrt{v}/ 2)+o(1)$. Joint total variation with common input marginal is the mean of the conditional total variations. The test therefore lower bounds the worst row error by $2\Phi (\sqrt{v}/ 2)-1-o(1)$, for any sequence of capped samplers.
+
+This proves \eqref{profile} for $t>0$ with $v=Kt^{q}$. Monotonicity handles $t\le 0$. Inverting the continuous strictly increasing curve for $t>0$ proves \eqref{budget}.
+
+\section{Realizing every critical exponent}\label{hierarchy}
+
+\subsection{A three-input curve in closed form}
+
+Return to $o,a,b$ with Bernoulli parameters $p,p+u,p+u$. Write $v_{0}=p(1-p)$ and $v_{1}=(p+u)(1-p-u)$. In \eqref{jdef} a maximizing prior can be taken symmetric in $a,b$. Indeed at fixed multiplier in \eqref{lagrange} the minimum of the prior-weighted Lagrangian is concave and symmetric in the prior. Write $r$ for the combined mass of $a,b$. Symmetrizing a feasible sampler preserves average cost and can only reduce its divergence. Denote its two parameters by $z_{0},z_{1}$.
+
+The least average cost for these parameters is $(2-r/ 2)\left|z_{1}-z_{0}\right|$. Each test must occur on $o$ with probability at least $\left|z_{1}-z_{0}\right|$ and on its corresponding alternative with the same probability. Whichever test is first on $o$ is also first on the other alternative. Thus the sum of the two alternative costs is at least three times the parameter difference in absolute value. The three-input construction in Section~\ref{question}, with outputs complemented if necessary, attains the bound.
+
+Projecting the two parameters onto this cost constraint gives
+\begin{equation}\label{three}
+J(h)=\max _{0\le r\le 1}\frac{(h-ru/ 2)_{+}^{2}}{(2-r/ 2)^{2}(v_{0}/ (1-r)+v_{1}/ r)}.
+\end{equation}
+Use continuous values at the endpoints. Indeed when a reduction of the parameter difference is needed, the two displacements sum in absolute value to $(h-ru/ 2)/ (2-r/ 2)$ and are optimally split in proportion to $v_{0}/ (1-r)$ and $v_{1}/ r$. For small $h$ these perturbations stay inside the unit interval.
+
+Only $r\le 2h/ u$ contributes. Set $r=hz$ and divide by $h^{3}$. The objective converges uniformly on $[0,2/ u]$ to $z(1-uz/ 2)^{2}/ (4v_{1})$, maximized at $2/ (3u)$. Hence
+\[
+K=\frac{2}{27uv_{1}}.
+\]
+For $p=1/ 4$ and $u=1/ 2$ we have $G=1$ and $K=64/ 81$. Thus, for each $t\ge 0$,
+\begin{equation}\label{explicit}
+\varepsilon_m(\left\lfloor m-tm^{2/ 3}\right\rfloor )\to 2\Phi (4t^{3/ 2}/ 9)-1.
+\end{equation}
+A change of order $\sqrt{m}$ in the budget is invisible in this limit.
+
+\subsection{Arbitrarily deep sequences of relaxations}
+
+\begin{prop}[Binary trees]\label{budget-trees}
+For every integer $L\ge 1$ there is a task with binary queries, binary outputs of full support and $G=1$ whose first drop is at level $L$.
+\end{prop}
+
+\begin{proof}
+The inputs are all vertices of a complete binary tree of height $L$. For each nonroot vertex there is one query testing membership in its subtree, including the vertex itself. At depth $r$ the required probability of one is
+\[
+p_{r}=1/ 4+\sum _{j=0}^{r-1}(-1)^{j}u_{j},\quad u_{j}=1/ (2\cdot 4^{j}).
+\]
+Let $D_{k}$ contain all vertices through depth $k$. We prove that for $1\le k\le L$ the value for $D_{k}$ is one and the always-tight set is $D_{k-1}$.
+
+With unconditional masses one quarter each, stop at the root with zero or one. On the remaining half, search the root's two children in random order, stopping the search on a hit. At a vertex of depth $r$ a failed search returns $r$ modulo two. After a hit descend one level and return the new parity, except that with probability one quarter we instead search the new vertex if its depth is below $k$. At depth $k$ always return the current parity. Compared with the parent, a child changes the answer probability by $(-1)^{r}u_{r}$ for a parent at depth $r<k$, as the search reaches that edge's level with probability $u_{r}$ along this path. This verifies all required rows.
+
+An input at depth $r<k$ costs
+\[
+H_{r}+2u_{r}=1,\quad H_{r}=\frac{3}{2}\sum _{j<r}u_{j}=1-2u_{r}.
+\]
+At depth at least $k$ the cost is $H_{k}<1$. For the reverse bound, the inputs at the ends of an edge differ on just its subtree query. Coupling the sampler at these inputs forces that query with probability at least $u_{r}$ on either endpoint when the parent has depth $r<k$. The root alone therefore costs at least one.
+
+Consider any optimum. We show inductively that on each vertex at depth $r<k$ the full unit is exhausted. At depth zero this has just been proved. In the induction, count on each descendant of a vertex $v$ at depth $r$ the inherited ancestor queries, with expected count $H_{r}$ or more. At the root this count is zero. At each earlier level we count the test of the child on the path and a sibling test only if made first, or alone. These charges precede any test deeper along the path. On $v$ itself, the two child tests contribute at least $2u_{r}$. This uses the entire unit. Both tests have probability exactly $u_{r}$, and no additional test can occur on $v$.
+
+If $r+1<k$, let $f_{i}$ be the probability that child $i$ is the first child tested on $v$. Their sum is at least $u_{r}$. Any input in child $i$'s subtree follows the execution on $v$ until its own subtree test, or forever if that test is absent. Indeed no test of a deeper subtree occurs on $v$, and all ancestor outcomes agree. In addition to the inherited ancestor charges, this descendant is therefore charged at least $u_{r}+f_{1-i}$ for the two child tests. On child $i$ itself its own children require a further $2u_{r+1}$. Hence
+\[
+H_{r}+u_{r}+f_{1-i}+2u_{r+1}\le 1,
+\]
+so both $f_{i}\le u_{r}/ 2$. Both are equal to $u_{r}/ 2$, and every descendant in the subtree inherits at least $H_{r+1}$. All inherited tests precede any deeper one, since a test strictly below child $i$ before testing $i$ would also occur on $v$. The counts use disjoint levels. This proves the induction. The constructed sampler witnesses strict slack everywhere deeper. Finally $C(D_{0})=0$ since all rows have full support. Starting at $D_{L}$ now gives the stated drop.
+\end{proof}
+
+This finishes the realization assertion of Theorem~\ref{scale-thm}. At heights one, two and three the powers of the savings are $2/ 3,4/ 7,8/ 15$. The number of inputs increases with the chosen height. The asymptotics always hold for a fixed finite task.
+
+\section{Fluctuations at the square-root scale}\label{balanced}
+
+Suppose a query identifies the input. We may use just that query since it simulates any of the others. Put
+\begin{equation}\label{budget-overlap}
+h=\sum _{y}\min _{x}P_{x}(y),\quad g=1-h.
+\end{equation}
+The common-mass formula \eqref{overlap} gives $G=g$. The pre-inspection stopping probability is the same for all inputs and at most $h$. Thus every row is tight and the iteration stabilizes immediately.
+
+If $g=1$, every label is forbidden somewhere. Under independent uniform inputs, each uninspected position has at least $1/ n$ conditional probability of an invalid answer, independently given the transcript and seed. Hence for $k<m$, $\varepsilon_m(k)\ge 1-(1-1/ n)^{m-k}$. The error is zero at $k=m$ and tends to one if $m-k\to \infty$. Assume $0<g<1$ from now through Section~\ref{all}.
+
+\subsection{An exact reduction to counts}
+
+Let $u$ be a probability law of full support on $\mathcal{Y}$, and suppose that sets $D_{x}\subset \mathcal{Y}$ and a prior $\pi$ satisfy
+\[
+u(D_{x})=a\quad \text{for every }x,\quad \pi \{ x:y\in D_{x}\} =a\quad \text{for every }y,
+\]
+with $0<a<1$. Consider $P_{x}=hu+gu(\cdot \mid D_{x})$. Call an output in $D_{x}$ a match and put $b=a+g(1-a)$. Each label is absent from some $D_{x}$, so \eqref{budget-overlap} holds. This includes the signs with $a=1/ 2$, $g=1/ 3$ and $b=2/ 3$.
+
+\begin{prop}[Balanced sets]\label{counts-prop}
+For $0\le k\le m$ the exact error is
+\begin{equation}\label{counts}
+\varepsilon_m(k)=\min _{\nu}\operatorname{TV} (\operatorname{Bin} (m,b),\nu *\operatorname{Bin} (m-k,a)),
+\end{equation}
+where $\nu$ ranges over laws on $\{ 0,\ldots ,k\}$ and $*$ is convolution. If $(k-mg)/ \sqrt{m}\to s$, then
+\begin{equation}\label{gauss-count}
+\varepsilon_m(k)\to \inf _{\nu :\operatorname{supp} \nu \subseteq (-\infty ,(1-a)s]}\operatorname{TV} (\mathcal{N} (0,b(1-b)),\nu *\mathcal{N} (0,ha(1-a))).
+\end{equation}
+\end{prop}
+
+\begin{proof}
+Under independent inputs of law $\pi$, cache repeated replies and pad to $k$ distinct inspections. Conditional on the transcript and internal randomness, the uninspected inputs remain independent with law $\pi$. Their match count is binomial regardless of the inspected matches. Taking counts cannot increase joint total variation. This proves the lower bound.
+
+Conversely inspect a uniform $k$-subset, draw $j$ from $\nu$ and make exactly $j$ uniformly placed matches on this subset. At inspected positions sample from $u$ conditional on the selected status, and elsewhere sample independently from $u$. For every fixed input string, conditional on their number the matches are uniformly located. Given the match pattern the conditional output laws agree with those of the target. Thus taking counts preserves total variation.
+
+Add independent uniform noise on the unit cell to each count law. The cells have disjoint interiors, so the distance is unchanged. Center at $mb$ and divide by $\sqrt{m}$. By the binomial local limit theorem in total variation after this smoothing, both binomial terms can be replaced by their matching normals at cost $o(1)$, uniformly over translations and mixtures. See Ouimet~\cite[Lemma 3.1]{ouimet}. The available shifts are
+\[
+\frac{j+(m-k)a-mb}{\sqrt{m}},\quad 0\le j\le k.
+\]
+Their upper endpoint tends to $(1-a)s$, the mesh tends to zero and the lower endpoint tends to minus infinity. Projecting any excess beyond the limiting endpoint back to it changes the law by $o(1)$ in total variation by continuity of Gaussian translation. Conversely truncate any fixed mixing law on the left and round to the grid. The change tends to zero as first the mesh and then the omitted mass tend to zero. This proves \eqref{gauss-count}.
+\end{proof}
+
+\subsection{The limiting error for two-thirds accuracy}
+
+At $s=0$, scale the count fluctuation by $\sqrt{6}$. The target becomes $P=\mathcal{N} (0,4/ 3)$ and the available distributions are mixtures of $Q_{t}=\mathcal{N} (t,1)$ with $t\le 0$. Write $e_{*}$ for their minimum distance from $P$. The rational bounds in the supplement give
+\begin{equation}\label{slip-number}
+0.047326956989048101268<e_{*}<0.047326956989048101278.
+\end{equation}
+
+Two explicit witnesses certify the bounds. Use the set $B=(a_{1},a_{2})\cup (a_{3},\infty )$ with endpoints approximately $-2.102157,-1.408371,0.786918$. For the lower bound take $P(B)-\sup _{t\le 0}Q_{t}(B)$. The derivative of $Q_{t}(B)$ divided by the standard normal density at $t-a_{2}$ is a sum of two exponentials of affine functions minus one. Strict convexity and the signs checked in the supplement leave only the left stationary point and zero as candidates for the maximum.
+
+For the upper bound take $(1-w)Q_{0}+wQ_{-l}$ with $w\approx 0.06871689$ and $l\approx 1.68251579$. Thus in the original problem a feasible asymptotic policy reverses approximately $l\sqrt{m/ 6}$ inspected signs on a fraction $w$ of runs. This describes the upper witness. The second derivative of the log ratio of its density to the target is $-1/ 4+l^{2}r(1-r)$, with $r$ the decreasing posterior weight of the shifted component. It has at most two zeros, hence there are at most four density crossings. The accompanying \texttt{slips.py} brackets all four and evaluates the two bounds with rational remainders. The fourth crossing, near $-10.4313$, explains the small discrepancy between the tests.
+
+In fact no finite mixture attains the optimum. Compactify the shift interval by adding $-\infty$ and assign zero density on the line to this point. Overlap is continuous in the mixing law by dominated convergence against the target density. Replacing any escaped mass by an atom at zero strictly improves overlap, so an optimizer exists. For any optimizer with mixture density $f$, let $B_{f}$ be the set where the target density exceeds $f$. The density difference is real analytic and is strictly positive sufficiently far to the right, since all shifts are nonpositive and the target variance is larger. Ties have zero measure. Differentiating total variation toward an atom at $t$ gives
+\[
+Q_{t}(B_{f})\le \int _{B_{f}}f(x)\,\mathrm{d} x\quad (t\le 0),
+\]
+with equality on the support by averaging and continuity. The left side is analytic and nonconstant in $t$, tending to one as $t\to +\infty$. Its level set is discrete. A support bounded below would make $B_{f}$ contain both tails and hence $Q_{t}(B_{f})\to 1$ as $t\to -\infty$, a contradiction. Thus the optimizer has infinitely many atoms escaping to the left.
+
+The weaker constraint of stochastic order leads to a different normal approximation problem, as in Lipka-Bartosik et al.~\cite[Lemma 1]{lb}. Here a right-tail test alone gives a strictly smaller bound. Equality at a maximizing finite threshold would require the largest possible shift almost surely, by strict increase of each tail probability with the shift. For that one normal the target exceeds it in both tails, and a single right tail cannot certify the full distance.
+
+\section{A Gaussian limit for fully revealing queries}\label{all}
+
+We keep $0<g<1$ and assume one available query identifies the input. We allow arbitrary channels $P$ in this range. Write
+\[
+u_{y}=\frac{\min _{x}P_{x}(y)}{h},\quad R_{x}=\frac{P_{x}-hu}{g},\quad d_{x}=R_{x}-u.
+\]
+For any probability vector $b$ let $\Sigma _{b}=\operatorname{diag} (b)-bb^{\top}$. Vectors in the following optimization are tables with rows indexed by inputs. For a vector $z$ on inputs write $(z\cdot d)_{xy}=z_{x}d_{x}(y)$ and $L_{p}=p\cdot d$. For a probability $p$ on inputs define independent centered Gaussian variables by
+\begin{equation}\label{normal-tables}
+Z\sim \mathcal{N} (0,gh\Sigma _{p}),\quad H\sim \mathcal{N} (0,h\Sigma _{p}\otimes \Sigma _{u}),\quad T_{p}\sim \mathcal{N} (0,\oplus _{x}p_{x}\Sigma _{P_{x}}).
+\end{equation}
+Here $H,T_{p}$ are tables and $Z$ is a column vector. The tensor covariance has entries $h(\Sigma _{p})_{xx'}(\Sigma _{u})_{yy'}$. The direct sum makes the target rows independent. Let $D_{p}=Z\cdot d+H$. Only rows with $p_{x}>0$ are used.
+
+Define a cone $K_{p}$ of possible translations $A+pb^{\top}$. Each row of $A$ sums to zero and $\sum _{y}b_{y}=0$. The remaining restrictions are
+\begin{equation}\label{cone}
+A_{xy}\ge 0\text{ if }R_{x}(y)=0,\quad A_{xy}=0\text{ if }P_{x}(y)=0,\quad b_{y}=0\text{ if }u_{y}=0.
+\end{equation}
+Use the real vector space of row-sum-zero tables. The cone is closed as the linear image of a polyhedral cone. Define
+\begin{equation}\label{normal-value}
+f(p,s)=\inf _{\nu :\operatorname{supp} \nu \subseteq K_{p}}\operatorname{TV} (\operatorname{Law} (T_{p}),\operatorname{Law} (D_{p}+sL_{p})*\nu ).
+\end{equation}
+The distribution $\nu$ mixes shifts independently of the Gaussian noise. Singular Gaussian laws are allowed.
+
+\begin{thm}[Full observation]\label{full-thm}
+If one query reveals the coordinate, $0<g<1$ and $(k-mg)/ \sqrt{m}\to s$, then
+\begin{equation}\label{full-limit}
+\lim _{m}\varepsilon_m(k)=\sup _{p\in \Delta (X),p>0}f(p,s).
+\end{equation}
+The value is unchanged if the supremum includes all faces with the row convention above.
+\end{thm}
+
+The two noise terms in \eqref{normal-tables} have operational meanings. The inspected subset contains a random number of inputs of each kind. Even after fixing the numbers of each label assigned to uninspected positions, their allocation among the true input rows is random. We show that both fluctuations persist under rules that adapt to the observed composition.
+
+\subsection{Count tables}
+
+A uniform random permutation of coordinates followed by the inverse permutation of outputs cannot increase worst-case error. After caching repeated replies and padding to $k$ distinct positions, a symmetric rule can be represented by the following procedure. Inspect a uniform $k$-subset and record its counts $t_{x}$ by input. Given $t$, choose a random table $V$ of inspected output counts by row, and a vector $w$ of uninspected output counts. Assign the labels uniformly within the inspected rows and uniformly over the uninspected positions. Indeed a random permutation can be exposed only as new indices are requested. Conditional on $t$ the observed order is uniform over its arrangements and contains no further information about the true counts. Conditional on the assignments of counts the remaining permutations are uniform. The final count table $C$ on a string with counts $n_{x}$ is sufficient for total variation, since both laws are invariant under within-row permutations.
+
+Write $U=C-V$ for the uninspected table, $r=n-t$ for its row totals and $s_{m}=(k-mg)/ \sqrt{m}$. Define
+\[
+A_{x}=\frac{V_{x}-t_{x}R_{x}}{\sqrt{m}},\quad b=\frac{w-(m-k)u}{\sqrt{m}},
+\]
+\[
+Z_{m}=\frac{t-kn/ m}{\sqrt{m}},\quad H_{m}=\frac{U-rw^{\top}/ (m-k)}{\sqrt{m}}.
+\]
+With $nP$ denoting the table of rows $n_{x}P_{x}$, the exact identity is
+\begin{equation}\label{table-id}
+\frac{C-nP}{\sqrt{m}}=(Z_{m}+s_{m}n/ m)\cdot d+H_{m}+A+\frac{r}{m-k}b^{\top}.
+\end{equation}
+
+\subsection{Converse by a diffuse local prior}
+
+Fix an interior $p$. Draw a probability vector $Q$ from the Dirichlet law with parameters $\sqrt{m}p$ and, given it, draw all inputs independently from $Q$. The realized proportions tend to $p$ in probability. Under the ideal law, the left side of \eqref{table-id} converges weakly to $T_{p}$ by conditional multinomial convergence. Under the sampler the posterior of $Q$ given $t,V,w$ is Dirichlet with parameters $t+\sqrt{m}p$. The use of a random $Q$ prevents the rule from inferring the inspection fluctuation by comparing $t/ k$ with a known population frequency.
+
+For any sequence $t/ k\to p$, the posterior law of $\sqrt{m}(Q-t/ k)$ tends to $\mathcal{N} (0,\Sigma _{p}/ g)$. This follows by representing the Dirichlet vector by independent gamma variables divided by their sum and applying the central limit theorem and differentiation of the normalization. The posterior mean correction on this scale is $O(\left|t/ k-p\right|)$. Conditional on $Q,t,V,w$, the columns of $U$ are independent multinomials of sizes $w_{y}$ and parameter $Q$. When $w/ (m-k)\to u$, the column fluctuations centered at $w_{y}Q$ and divided by $\sqrt{m}$ converge jointly to independent normals of covariances $hu_{y}\Sigma _{p}$, independent in the limit of the posterior fluctuation. This follows by conditioning and convergence of the multinomial characteristic functions for every $Q\to p$.
+
+Subtracting column proportions times the sum of these fluctuations gives $H_{m}$. This projection is uncorrelated with their sum and cancels the posterior fluctuation exactly. Also
+\[
+Z_{m}=-\frac{k}{m}\frac{r-(m-k)t/ k}{\sqrt{m}}.
+\]
+Consequently $Z_{m},H_{m}$ have the independent limits in \eqref{normal-tables}, since $g^{2}(h+h^{2}/ g)=gh$. Even without convergence of the column fractions the two noises are tight by the same second moment bounds.
+
+For bounded actions $A,b$ this proves conditional convergence in \eqref{table-id} along any subsequence on which the actions converge. Initially allow $b_{y}\ge 0$ at $u_{y}=0$ and merely $A_{xy}\ge 0$ at $R_{x}(y)=0$. Escaping actions cannot leave bounded translations. Indeed if $A+pb^{\top}=0$, then for each $y$ some $x$ has $R_{x}(y)=0$, so $b_{y}\le 0$. Summing gives $b=0$ and $A=0$. By compactness of the unit sphere, the norm of $A+p'b^{\top}$ controls both action norms uniformly for $p'$ near $p$. Here $r/ (m-k)\to p$ in probability. Thus escaping actions send the statistic to infinity.
+
+For precision, take a subsequence of action laws converging on the one-point compactification of this closed set of actions. The conditional limits just proved, including escape, imply weak convergence of the statistic on the compactified table space to the corresponding mixture, with any escaped mass at infinity. One can test against a continuous function there and use the sequential characterization of uniform convergence on compact sets, restricting first to $t/ k$ within a shrinking typical neighborhood of $p$. Total variation is lower semicontinuous for weak convergence by its continuous-test representation.
+
+The target puts no mass at infinity. It also has zero fluctuations on forbidden entries, as do $D_{p}$ and $L_{p}$. Each column with $u_{y}=0$ has some forbidden entry. A positive $b_{y}$ there or a positive $A_{xy}$ on a forbidden entry produces a strictly positive forbidden coordinate. All such shifts and escaped mass can be replaced by the zero shift without decreasing overlap. This leaves precisely \eqref{cone}. Joint total variation bounds the distance between the statistics and is bounded by worst-row error. This proves the lower bound in \eqref{full-limit}.
+
+\subsection{Construction on each face}
+
+Fix $p$ with support $S$, possibly proper. We first construct a rule whose limiting error along \emph{every} sequence $n/ m\to p$ is at most $f(p,s)+\epsilon$, for a given $\epsilon >0$. Choose a near-optimal law of bounded actions in \eqref{normal-value}. Such actions suffice by picking representatives in the defining linear system and truncating the tails. For instance the minimum Euclidean norm representative is measurable by splitting into the finitely many possible active constraint sets.
+
+Let $E_{S}$ be the space of tables on $S$ with zero row sums and zeros on the forbidden cells. The target Gaussian has a density on $E_{S}$, with the zero-dimensional case interpreted as a point mass. Add to $A$ independent noise $J$ with a smooth compactly supported density on this space, arbitrarily close to zero and strictly positive in each coordinate with $R_{x}(y)=0<P_{x}(y)$. Such a perturbation can be formed by compensating in one positive residual entry in each row. Its support can be taken a positive distance inside these inequalities. Convolution contracts total variation and $\operatorname{TV} (\operatorname{Law} (T_{p}),\operatorname{Law} (T_{p}+J))$ can be made arbitrarily small. This smoothing therefore increases the proposed error by arbitrarily little.
+
+Given the actions, round $w=(m-k)u+\sqrt{m}b$ to nonnegative integer counts of the correct sum, using only the support of $u$. On $S$ use
+\[
+V_{x}=t_{x}R_{x}+\sqrt{m}(A_{x}+J_{x}),
+\]
+rounded to the correct row total. In each row delete one positive residual entry, round the other entries with $P_{x}(y)>0$ to the nearest integers and use the deleted entry for the correction. When $t_{x}\ge mgp_{x}/ 2$ on $S$ and $m$ is large, rounding is feasible for the entire support of $J$ by boundedness and the strict inequalities. This event has probability tending to one and does not truncate the density of $J$. Use any feasible fallback in exceptional cases. On inspected positions outside $S$ draw independent labels of law $R_{x}$.
+
+We pass from weak convergence on the lattice to convergence in total variation by smoothing the count tables.
+
+\medskip\noindent\textbf{Rows of vanishing frequency.} There are $l=o(m)$ positions outside $S$. Their inspection indicators are drawn without replacement. Their joint distribution differs by $o(1)$ in total variation from independent Bernoulli indicators of parameter $g$. After $j$ draws, the expected squared discrepancy between the remaining success fraction and $g$ is $O(j/ m^{2}+1/ m)$, by the hypergeometric variance and $k/ m-g=O(1/ \sqrt{m})$. Sum the conditional relative entropies using $\operatorname{KL} \le \chi ^{2}$ to get $O(l^{2}/ m^{2}+l/ m)$. The identical argument applies to labels at their uninspected positions, drawn without replacement from $w$, compared with independent labels of law $u$ on its support. This holds uniformly in the bounded actions. We may thus replace the indicators and labels on these rows by the independent scheme at total variation cost $o(1)$, keeping the conditional allocations of the remaining counts unchanged. An impossible remaining margin can be handled by the fallback. The outside output law is now exactly the target and independent of the initial actions.
+
+\medskip\noindent\textbf{Fluctuations of the remaining margins.} Condition on these outside draws. Their deviations from the independent means are $o_{P}(\sqrt{m})$, since $l=o(m)$. For every typical sequence of draws and converging bounded actions, the two remaining uniform allocations yield the independent limits $Z,H$ in \eqref{normal-tables} on $S$. To see the centering, removing the outside draws changes the inspected fraction from $k/ m$ by $o(1/ \sqrt{m})$. The remaining uninspected label fractions differ from $w/ (m-k)$ by the same order. Both statements follow by subtracting the corresponding outside counts and using $l=o(m)$. Thus the two centering errors in \eqref{table-id} are negligible on the stated scale.
+
+Here is the fixed-margin normal calculation used twice in this argument. For a uniform table with $N$ entries and limiting row and column proportions $p',u'$, the centered table divided by $\sqrt{N}$ has limiting covariance $\Sigma _{p'}\otimes \Sigma _{u'}$ and a normal limit. Assign independent uniform numbers to the items in each row and form columns by cutting the pooled ranks at the required cumulative counts. At each cumulative fraction $b$ the pooled cut is $b+O_{P}(1/ \sqrt{N})$ by the binomial variance bound. Centered row counts fluctuate by $o_{P}(\sqrt{N})$ over this displacement. Indeed subdivide any fixed window of width $C/ \sqrt{N}$ into a fixed fine mesh. Chebyshev controls the centered increments at the mesh points, and monotonicity bounds the interpolation error by the mesh width times $N$. Refine the mesh and then enlarge the window. It follows that each centered cumulative row count at the cut equals its centered count at $b$ minus the row proportion times the pooled centered count at $b$, up to $o_{P}(\sqrt{N})$. Differencing successive cuts and applying the ordinary multinomial central limit theorem proves the assertion. Applied to the inspected subset it yields $Z$. Applied conditionally to the uninspected table it yields $H$ with a limit independent of the first allocation.
+
+\medskip\noindent\textbf{From counts to densities.} Delete the correction entry in each row and add independent uniform noise on the count cells of mesh $1/ \sqrt{m}$ in the centered coordinates. This preserves total variation because the cells are disjoint up to their boundaries. Under the target the resulting densities converge in $L^{1}$ to that of $T_{p}$ by the row-wise multinomial local limit theorem, as in Ouimet~\cite[Lemma 3.1]{ouimet}. On the sampling side, conditional on the other randomizations, rounding and adding cell noise replace the density of the translate of $J$ by its cell averages. The $L^{1}$ difference tends to zero uniformly over translations by smoothness and compact support. The unrounded translation converges weakly by \eqref{table-id} and the preceding normal calculation. After convolution with the fixed density of $J$ the densities converge pointwise and hence in $L^{1}$ by Scheffé's lemma. The argument holds along every typical outside sequence and integrates over the bounded actions. Averaging the conditional errors proves the claimed bound for the joint law, including all outside rows.
+
+\subsection{Uniformity over strings}
+
+Each boundary value $f(p,s)$ is at most the supremum over positive priors. To see this, approximate $p$ by interior priors whose restriction to $S$ is $(1-\delta )p$. Project the Gaussian problems onto the rows in $S$. The projected cones equal $K_{p}$, since the factor $1-\delta$ can be absorbed into $b$ and unused rows of $A$ can be set to zero. The projected noise and target converge weakly. Compactifying the translations themselves in the common closed cone and replacing escaped mass by zero as before proves that the lower limit of the interior values is at least $f(p,s)$.
+
+Finally the bound for every sequence tending to $p$ gives a neighborhood in which its rule has error at most $\sup _{p'>0}f(p',s)+2\epsilon$ for all sufficiently large $m$, by contradiction along a sequence. Take a finite cover and a continuous partition of unity subordinate to it. Mix the rules with these weights evaluated at the observed $t/ k$. This is feasible because all rules start with the same uniform inspected subset. Replacing the weights by their values at $n/ m$ changes the output law by $o(1)$ uniformly, by uniform continuity and the hypergeometric variance bound. The latter mixture obeys the desired error bound. Sending $\epsilon$ to zero proves Theorem~\ref{full-thm}.
+
+\subsection{A test for a positive error at equality}
+
+Write $n=\left|X\right|$ again. A one-dimensional test suffices to prove that the error at equality stays positive. For each label $y$, let $M_{y}$ be the nonempty set of rows attaining its minimum. Under a uniform input prior write $p_{y}=\left|M_{y}\right|/ n$ and $a=1/ n$. On a pair $(x,y)$ record a mark with probability $a/ p_{y}$ if $x\in M_{y}$ and with probability zero otherwise. Use independent randomization for these tests. The target mark probability is $ha$. For a coordinate that was never inspected the mark probability conditional on the seed and transcript is $a$, whatever the reported label. Padding to exactly $k$ inspections as in \eqref{counts}, the mark count is at least a $\operatorname{Bin} (m-k,a)$ variable. Thus when $k=mg+s\sqrt{m}+o(\sqrt{m})$, a lower-tail test at $mha+z\sqrt{m}$ gives
+\[
+\liminf _{m}\varepsilon_m(k)\ge \Phi (\frac{z}{\sqrt{ha(1-ha)}})-\Phi (\frac{z+sa}{\sqrt{ha(1-a)}}).
+\]
+For sufficiently negative $z$ this is positive, since the target variance is larger. At $s=0$ independent truncation gives the upper bound $1/ 2$ in the limit.
+
+The upper bound is attained. Take a channel that reveals $x$ with probability $g$ and emits an erasure otherwise. For $k=mg+s\sqrt{m}+o(\sqrt{m})$, the error tends to $1-\Phi (s/ \sqrt{gh})$. To see the lower bound use uniform independent inputs and test for a valid output with at least $k+\left\lceil m^{1/ 4}\right\rceil$ revelations. The target probability tends to this normal tail. Under the sampler at least $\left\lceil m^{1/ 4}\right\rceil$ uninspected identities would have to be guessed correctly, with exponentially small probability in that number. Truncation attains the tail. In contrast, at the same $g=1/ 3$ the binary sign experiment gives \eqref{slip-number}.
+
+\subsection{Changing only the output law}
+
+In fact all three limits can occur with the same three inputs $o,a,b$ and the same two singleton tests $x=a$ and $x=b$. Use a common output alphabet $\{ 0,1,\text{?}\}$, allowing the last symbol to have probability zero. For the first row of Table~\ref{budget-comparison} take the example in Section~\ref{hierarchy} with $p=1/ 4$ and $u=1/ 6$. For the other two tasks encode the bit $B=\mathbf{1}_{x=a}$. Either report this bit with accuracy two thirds, or reveal it with probability one third and return $\text{?}$ otherwise.
+
+\begin{table}[htbp]\centering
+\begin{tabular}{lcc}
+\toprule
+Target & $G$ & Limiting error at $\left\lfloor m/ 3\right\rfloor$\\
+\midrule
+Bernoulli on $o$ versus $a,b$ & $1/ 3$ & $0$\\
+Noisy report of $B$ & $1/ 3$ & $0.047326956989\ldots$\\
+Erasure of $B$ & $1/ 3$ & $1/ 2$\\
+\bottomrule
+\end{tabular}
+\caption{Three output laws for the same observations.}\label{budget-comparison}
+\end{table}
+
+The last two experiments have exactly the same costs and errors as their binary versions, at every block length. The test $x=a$ reveals the bit. Conversely restrict the input strings to $\{ o,a\} ^{m}$, where the other test is constant. The three limits therefore distinguish the output laws at a common device and one-sample optimum.
+
+\section{A normal limit under partial observation}\label{normal}
+
+The hard budget and the constraint on the output law can sometimes be separated. For an arbitrary device let
+\[
+C_{p}=\min _{A:\text{exact}}p\cdot c(A),\quad \mathcal{P}=\{ p\in \Delta (X):C_{p}=G\} .
+\]
+The set of least favorable priors $\mathcal{P}$ is a nonempty polytope by minimax and the finite description of exact mixtures. Fix an optimal exact mixture $A_{*}$ for \eqref{acuity}. Define
+\[
+V(p)=\sum _{x}p_{x}\operatorname{Var} _{x}(N_{A_{*}}).
+\]
+Every row in the support of any $p\in \mathcal{P}$ has mean cost $G$ under $A_{*}$. Thus $V(p)$ on this polytope is also the unconditional variance for $A_{*}$ under $p$.
+
+There is a second optimization at $p$. Restrict the inputs to $\operatorname{supp} p$ and only require a valid answer there. The sampler may use a different distribution over allowed answers. Call the minimum mean cost $L_{p}$, so $L_{p}\le C_{p}$. Let $\mathcal{P}_{0}$ consist of the priors $p\in \mathcal{P}$ for which $L_{p}=G$ and all deterministic reduced trees attaining $L_{p}$ on this support have the same depth variance under $p$. This common variance equals $V(p)$. Indeed $A_{*}$ is a mixture of such optimal trees after pruning on the support, and no positive-probability pruning can save cost since $L_{p}=G$.
+
+\begin{thm}[Common variance]\label{normal-thm}
+Suppose $V>0$ throughout $\mathcal{P}$ and $\mathcal{P}_{0}$ is dense in $\mathcal{P}$. If $(k-mG)/ \sqrt{m}\to s$, then
+\begin{equation}\label{normal-cost}
+\lim _{m}\varepsilon_m(k)=\max _{p\in \mathcal{P}}\Phi (-s/ \sqrt{V(p)}).
+\end{equation}
+In particular the limiting error at equality is one half. It suffices for the closure of $\mathcal{P}_{0}$ to contain a minimizer and a maximizer of $V$ on $\mathcal{P}$.
+\end{thm}
+
+The hypotheses concern finite one-input problems. In the common case of a unique least favorable prior it suffices to check that one prior. We prove the two directions separately to exhibit which hypotheses they need.
+
+\subsection{Choosing an exact mixture from a pilot}
+
+For the error upper bound assume just positivity of $V$ on $\mathcal{P}$. Parameterize an input string by its empirical distribution $p_{m}$. Estimate it by $\hat{p}$ from $\left\lceil m^{1/ 3}\right\rceil$ independent uniform positions with replacement, at cost $o(\sqrt{m})$. With probability tending uniformly to one, $\left\|\hat{p}-p_{m}\right\|_{1}\le \delta _{m}=m^{-1/ 8}$, by the variance bound. If $C_{\hat{p}}\le G-2D\delta _{m}$, choose a minimizing exact mixture at $\hat{p}$. Otherwise choose $A_{*}$. Run independent copies of the chosen mixture on all positions, truncating at the cap after allowing for the pilot. Before truncation the conditional output law is exactly the target under either choice.
+
+On good estimates the first choice has mean cost per coordinate at most $G-D\delta _{m}$ and hence negligible overflow. For the second, $C_{p_{m}}\ge G-3D\delta _{m}$ by Lipschitz continuity. Along any subsequence with $p_{m}\to p$ on which this choice is possible with a good estimate, $p\in \mathcal{P}$. The total variance divided by $m$ for the independent runs tends to $V(p)>0$, while the mean is at most $mG$. The central limit theorem bounds the limiting upper probability of overflow by $\Phi (-s/ \sqrt{V(p)})$. Compactness gives the desired uniform upper bound.
+
+\subsection{A converse from observed transition counts}
+
+Fix $p\in \mathcal{P}_{0}$ with $V(p)>0$. Take independent inputs of law $p$. Since the target is valid everywhere, the worst error is at least the probability of any invalid answer. At termination call a coordinate unresolved if its proposed answer is forbidden on some input still possible in the support. Each such coordinate, conditional on the transcript and seed, has failure probability at least the smallest positive entry of $p$. These failures are conditionally independent. Consequently the chance of validity with more than $m^{1/ 4}$ unresolved coordinates tends to zero.
+
+Continue on all paths until the unresolved coordinates have been identified and their answers corrected. All other answers may be retained. Prune redundant queries on the support. The resulting procedure is valid on every string in the support, and its total cost $N$ satisfies
+\[
+\Pr (\text{initial answers valid})\le \Pr (N\le k+D\left\lceil m^{1/ 4}\right\rceil )+o(1).
+\]
+Call the event on the right $E$. Our bound allows arbitrary interleaving of coordinates.
+
+For each nonempty candidate set $S\subseteq \operatorname{supp} p$ let $W(S)$ be the minimum mean remaining cost for validity at the conditional prior on $S$. At a query changing $S$ to $S'$ the increment $1+W(S')-W(S)$ has nonnegative conditional mean. A valid stop has $W(S)=0$. Summing the increments gives
+\[
+N-mG=M+A,
+\]
+where $M$ is the sum of the conditionally centered increments and $A\ge 0$. For this decomposition condition on the seed and use the filtration of all replies, padding after the procedure ends. Each increment of the predictable variance of $M$ is the conditional variance of $W(S')$ given the state and chosen query.
+
+We claim that $\langle M\rangle / m\to V(p)$ in probability on $E$, in the sense of \eqref{test}. Count, for each $S$, the uses of every splitting query and the valid stops with each label. Divide by $m$. All counts are bounded, with one unit of initial mass at $\operatorname{supp} p$. For each query at $S$ the number of transitions to a given child divided by $m$ differs from the normalized use count times the conditional child probability by $o_{P}(1)$. The difference is a sum of at most $mD$ bounded martingale differences divided by $m$. There are only finitely many such comparisons.
+
+Hence every limit of counts along paths with vanishing discrepancies is the flow of a single randomized tree. Indeed the incoming mass at each set equals its total action mass. Normalize the actions by this mass wherever positive and use them as transition probabilities, proceeding in decreasing order of set size. On paths in $E$ the limiting expected cost is at most $G$, so the flow attains $L_{p}=G$. Its expected sum of conditional variances is the corresponding limit of $\langle M\rangle / m$, since both are the same linear function of action counts.
+
+For this optimal flow the nonnegative mean increments vanish on all used actions, by equality of its expected cost to the initial value. Its depth minus $G$ is therefore a martingale sum. The expected sum of conditional variances equals the variance of depth by orthogonality. Every deterministic tree used by the flow is optimal, with mean $G$ and variance $V(p)$, so the variance of the mixture is $V(p)$ as well. Compactness now proves the claim, since no sequence of paths in $E$ with vanishing discrepancies can have a different limiting variance.
+
+Apply the variance stopping and completion argument of Section~\ref{completion} to $M/ \sqrt{m}$ on $E$. Its increments are uniformly vanishing and on $E$ its terminal value is at most $s+o(1)$. Thus $\limsup \Pr (E)\le \Phi (s/ \sqrt{V(p)})$. This proves the error lower bound for each such $p$. Continuity and the fact that the right side of \eqref{normal-cost} is attained at an extremum of $V$ finish the proof of Theorem~\ref{normal-thm}.
+
+\subsection{Reporting a pair}
+
+There are five inputs and the available queries test equality with a chosen input. Return a uniformly chosen unordered pair containing the true input. To guarantee validity one must either find the true input or reduce the candidates to two. Under the uniform prior every tree of minimum mean cost therefore has depths $1,2,3,3,3$. Ask in a uniform random order until a match or two remaining candidates. On a match include one uniformly chosen other input, and otherwise report the last two. Symmetry gives the required distribution and $G=12/ 5$.
+
+The uniform prior is uniquely least favorable for validity. For exact sampling we choose a distribution on orders that allows uniform pairs. Tilt the distribution of orders by putting a small additional weight on an order that tests the two most probable inputs first, in decreasing order of probability. For a nonuniform prior this order has strictly smaller mean cost than the average of all orders. Indeed assigning weights $1,2,3,3,3$ to the decreasing probabilities minimizes the cost, and some permutation strictly increases it. On each row each pair previously received probability $1/ 10$ from the last-two event. After a small tilt each still receives less than $1/ 4$. On finding the true input distribute the remaining mass for that row to bring every pair up to $1/ 4$, normalizing by the probability of a match. This preserves the cheaper order distribution. Thus $\mathcal{P}=\mathcal{P}_{0}$ consists of the uniform prior. Its depth variance is $16/ 25$, so \eqref{normal-cost} gives the limiting error $\Phi (-5s/ 4)$.
+
+\section{Adaptive control of the depth distribution}\label{volatility}
+
+The common variance condition in Theorem~\ref{normal-thm} is substantive. The following deterministic target gives a critical window with two distinct normal scales. We exhibit a case where the choice of how much variance to incur can be made repeatedly using the remaining budget.
+
+\begin{prop}[Identification of seven inputs]\label{seven}
+Let $X$ have seven elements. The task is to output the true element. Available queries are all partitions with cell sizes $(1,1,5)$ or $(1,2,4)$. Put $a=20/ 49$ and $b=34/ 49$. Then $G=15/ 7$, and for $(k-mG)/ \sqrt{m}\to s$ the optimal success probability tends to
+\begin{equation}\label{adaptive}
+F(s)=\begin{cases} \frac{2\sqrt{b}}{\sqrt{a}+\sqrt{b}}\Phi (s/ \sqrt{b})&\quad \text{if }s\le 0\\ 1-\frac{2\sqrt{a}}{\sqrt{a}+\sqrt{b}}\Phi (-s/ \sqrt{a})&\quad \text{if }s\ge 0.\end{cases}
+\end{equation}
+At equality the limiting error is $\sqrt{20}/ (\sqrt{20}+\sqrt{34})$, approximately $0.434058$.
+\end{prop}
+
+\begin{proof}
+Under a uniform input, the first query leaves one of the indicated cells. In a cell of size four or five at most two inputs can become singletons in one more query, because the query has only three cells. Two can be made singletons, and the remaining two or three inputs can then be distinguished in one query. A cell of size two can be resolved immediately. Thus the two best depth multisets, respectively, are
+\[
+(1,1,2,2,3,3,3)\quad \text{and}\quad (1,2,2,2,2,3,3).
+\]
+Both have mean $15/ 7$ with variances $b$ and $a$. A uniform random relabelling gives either distribution on every input. This proves the claim for one copy.
+
+Consider first a sequential choice between these two laws, each fresh draw independent given the past choice. Completing all draws within the cap yields a correct procedure for every string. Conversely, under independent uniform inputs, on a transcript with $r$ unresolved coordinates the conditional probability of complete success is at most $2^{-r}$, by the product posterior. If at most $\left\lceil \log _{2}m\right\rceil$ coordinates remain unresolved, finish them using at most $3\left\lceil \log _{2}m\right\rceil$ extra queries. Continue to full identification also on the other paths. The probability of finishing within the expanded cap is at least the original success probability minus $1/ m$, since only paths with more unresolved coordinates can miss the new cap.
+
+We can couple any such interleaved procedure to a sequential choice between the two laws whose total charge is no greater on any path. Order coordinates by first query. At first touch, after the partition has been chosen, draw its reply with the correct uniform probabilities and an independent uniform number $U$ for the second query. In a cell of size $r=4$ or $5$ the actual second query isolates some $j\le 2$ inputs. Simulate its singleton event by $U\le j/ r$, generating the detailed reply conditionally. This is valid even if the second query is chosen after many other observations, since $U$ is unused until then in the simulated transcript. Charge the sequential procedure depth two if $U\le 2/ r$ and three otherwise. In a cell of size two charge two, and in a singleton charge one. The charged depth never exceeds the actual depth. All later replies can be drawn from the correct conditional laws. The extra randomness exposed to the sequential controller can equivalently be sampled given its charged draw. Thus future choices have no access to future independent draws. This proves the claimed domination, and the additional logarithmic budget is negligible.
+
+It remains to evaluate the sequential problem. The function in \eqref{adaptive} is the one-sided uncertain-volatility formula of Peng and Zhou~\cite[Theorem 2]{pz}. We give the approximation argument to make clear how budget-dependent choices enter. For remaining time $t>0$ and scaled budget slack $x$, put $U(t,x)=F(x/ \sqrt{t})$. Direct differentiation, including matching the first two spatial derivatives at zero, gives
+\[
+U_{t}=\max _{v\in \{ a,b\}}\frac{v}{2}U_{xx}.
+\]
+The maximizing variance is $b$ for negative slack and $a$ for positive slack. For $t\ge \delta >0$ the second spatial derivative is uniformly Lipschitz and the required time derivatives are bounded. For a centered depth increment $\xi$ of either law, Taylor expansion gives
+\[
+\mathbb{E} U(t-1/ m,x-\xi / \sqrt{m})\le U(t,x)+O_{\delta}(m^{-3/ 2}),
+\]
+with equality up to the remainder for the indicated choice. Sum from time $1+\delta$ to $\delta$. To compare with the indicator of nonnegative terminal slack, sandwich it between $U(\delta ,x-\delta ^{1/ 4})$ and $U(\delta ,x+\delta ^{1/ 4})$ up to a uniform error tending to zero with $\delta$, by the two tails of $F$. Apply the recursion to each shifted initial slack, using the maximizing rule for the lower bound. First send $m$ to infinity and then $\delta$ to zero. The limit is $F(s)$, unchanged by the logarithmic extra budget.
+\end{proof}
+
+\section{Discussion}\label{discussion}
+
+The single-sample problem asks for an exact law and allows a variable query count. The block problem permits approximation and imposes a fixed cap. Their common threshold comes from two features of finite deterministic observation. An optimal exact procedure has bounded query count, so the aggregate cost of independent executions concentrates. In the other direction, the lower bound for one sample can be expressed as the expected value of a bounded payoff. A local query can increase the conditional expected value of the remaining decision problem by at most one. This controls the probability of obtaining a high total payoff, even for correlated sampling procedures. Under the target product law that same payoff concentrates on the other side of the cap.
+
+The classification uses two different questions about an output constraint. Can its probabilities be changed without introducing a forbidden answer? Can the resulting reduction in cost be used on inputs where every optimum is tight? Successive relaxations answer these questions using only finite single-input programs. When the value drops, the resulting scale exceeds the fluctuations in query expenditure. The random fluctuation that survives is in the test of the output law. Its squared magnitude is governed by \eqref{jdef}.
+
+At stabilization the term $ma^{2}$ in \eqref{small} can remain positive. Fluctuations generated by the observations themselves can survive. Observing an entire coordinate leads to the count-table problem of Theorem~\ref{full-thm}. For partial observations Theorem~\ref{normal-thm} gives a checkable condition for an ordinary normal tail. The identification example in Proposition~\ref{seven} shows how the timing of a choice between two identification strategies affects the limit. The next question for stable families of partial queries is which conditions ensure convergence at $\left\lfloor mG\right\rfloor$ and determine the full central window.
+
+\paragraph{Finding the sampler.} The program in \eqref{flow} has at most $2^n-1$ candidate sets and at most $|\mathcal{Y}|+|{\mathcal Q} |$ actions per set. This count concerns the search for an optimal sampler. The sampler itself has a much shorter description. Every tree can be specified with at most $n$ leaves and $n-1$ internal nodes. Its output indicators and row costs form a vector of dimension $n |\mathcal{Y}|+n$. Carathéodory's theorem thus allows an optimal mixture of at most $n |\mathcal{Y}|+n+1$ trees. For rational data, fixing this support leaves a polynomial-size rational linear program, which has an optimal solution of polynomial encoding length.
+
+There is also a computational obstruction. For explicit rational tables and queries, deciding $G(P)\le b$ for rational $b$ is NP-complete. Membership follows from the short certificate just described. For hardness adapt the set cover construction for decision trees of Cicalese, Laber and Saettler~\cite[§5]{cicalese}. Start with a finite universe covered by the available sets and add a distinguished input outside them all. Query set membership. Add singleton tests for the original elements to ensure separation. This preserves the minimum cover size, since each singleton can be replaced by an original set containing it. The deterministic target distinguishes the new input from all the others. On its all-negative path every correct tree must query a cover. An optimal cover in any order, stopping on the first affirmative reply, attains the bound. Almost every random seed requires the same minimum path length on the distinguished input.
+
+The remaining issue is to exploit structure. The four-card construction finds optimal probabilities by pairing entries of the target columns. A useful next question is which query families admit comparable polynomial-time constructions despite having many reachable candidate sets.
+
+\paragraph{The cost of a continuation.} Let $P_x (u,v)$ be a prescribed joint law of a prefix $u$ and continuation $v$, and let $P^U$ be its prefix marginal. When both procedures may be designed from the outset, the continuation is free precisely when
+\[
+K_H (P)\le G_{\mathcal Q} (P^U) D_H ({\mathcal Q} ) \quad {\text{for every }} H.
+\]
+Indeed projection shows that the prefix cost is at most the full cost, and Theorem~\ref{dual-thm} gives the converse under the displayed condition. The optimization permits the sampler to plan both stages before emitting $u$.
+
+When a single query identifies the input, \eqref{overlap} gives an explicit expression for the extra cost.
+\begin{equation}\label{free}
+G(P)-G(P^U)= \sum_u (\min_x \sum_v P_x (u,v)-\sum_v \min_x P_x (u,v)).
+\end{equation}
+Each summand is nonnegative. Choose a row minimizing the prefix probability. The summand is the sum of its excesses over the column minima for that prefix. It is zero precisely when one row minimizes all continuation columns of that prefix simultaneously.
+
+On the original slip, after a first plus the negative row minimizes both continuation columns, and after a minus the positive row does. For a third draw this property fails. After a mixed pair the two rows agree on the prefix probability but opposite rows minimize the two continuations. The common mass of three draws is $\frac{1+3 \cdot 2+3 \cdot 2+1}{27}=\frac{14}{27}$, so the third draw adds $\frac{13}{27}-\frac{1}{3}=\frac{4}{27}$ of a query. On three independently variable slips, Proposition~\ref{direct-sum} gives one full query in expectation. The marginal accuracy and conditional independence are identical in these examples. The set of permissible inputs and observations determines whether the same inspection can serve several outputs.
+
+\appendix
+\section{Finite representation at a full-support prior}\label{appendix}
+
+We prove the finite list assertion of Proposition~\ref{deferred}. Fix $\pi >0$ and use the candidate sets $\mathcal{S}$ of \eqref{flow}. For a given task take the dual payoff $g$ from Lemma~\ref{witness} and a tree $T^*$ attaining $V(\pi)=0$ in \eqref{plan-value}. Define
+\[
+u_x=g(x,T^* (x))-d_{T^*} (x).
+\]
+Subtract $u_x$ from every payoff on row $x$. Since $\sum_x \pi_x u_x=0$, the objective and all constraints at $\pi$ are unchanged. Under the adjusted payoffs the net return of $T^*$ is zero on \emph{each} input. Retain the notation $g$ for this adjusted array.
+
+For $S \in \mathcal{S}$ let $w_S$ be the largest net payoff of any plan starting with candidates $S$, weighted by $\pi_x$ on $S$ without renormalization. Restricting $T^*$ to $S$ and pruning can only improve its net payoff, so $w_S\ge 0$. At the root $w_X=0$. Querying first and continuing optimally gives
+\begin{equation}\label{poly}
+w_X=0, \quad w_S\ge 0, \quad
+ \sum_{U \in q[S]} w_U \le w_S+\pi (S),
+\end{equation}
+where $\pi (S)=\sum_{x \in S} \pi_x$. These constraints for all splitting queries define a compact polytope $\Omega$ independent of the task. Indeed every child coordinate is bounded above by its parent plus one, and each set is reachable by a sequence of strict refinements. The inequalities also hold trivially for nonsplitting queries.
+
+For any $w \in \Omega$ define a set of signed action vectors and an associated value,
+\begin{equation}\label{action-poly}
+\begin{aligned}
+\mathcal{A} (w)&=\{ a \in \mathbb{R}^X : \sum_{x \in S} a_x\le w_S \quad (S \in \mathcal{S}) \}, \\
+ V_w (p)&=\max_{a \in \mathcal{A} (w)} \sum_x p_x \frac{a_x}{\pi_x}.
+\end{aligned}
+\end{equation}
+The zero vector is feasible and singleton constraints bound every coordinate above, since separation makes every singleton reachable. The polyhedron contains no line. The objective is bounded above and thus attains its maximum at a vertex. The finitely many vertices suffice for all beliefs. The root constraint gives $V_w (\pi)=0$.
+
+To see calibration, fix a query $q$ and choose an optimal action $a^u$ after each reply $u$, with any feasible choice on null branches. Set $a_x=a^{q(x)}_x-\pi_x$. Summing on $S$ gives at most $\sum_{U \in q[S]} w_U-\pi (S)\le w_S$. This action therefore achieves the expected posterior value minus one at the initial belief. The associated uncertainty measure is calibrated. For the particular $w$ obtained from the adjusted $g$, the actions $a_x=\pi_x g(x,y)$ for fixed $y$ are feasible by immediate stopping on every $S$. Using them after their respective outputs gives at least $C_\pi (P)$ in expectation. By \eqref{lower} this bound is tight.
+
+It remains to choose only finitely many $w$ in advance. The constraint normals in \eqref{action-poly} are fixed. For every choice of $n$ independent tight constraints, their unique solution is linear in $w$. Call such a choice a basis. For any subset of the finite collection of bases, intersect $\Omega$ with the linear inequalities requiring the corresponding solutions all to be feasible. Retain the vertices of every nonempty polytope so obtained.
+
+To verify sufficiency, take a $w$ attaining the cost of a given task. At each positive-probability posterior choose an optimal action vertex and a basis defining it. Express $w$ as a convex combination of vertices of the polytope for the set of these bases. At each vertex of this polytope the same bases still give feasible actions. By linearity their payoffs interpolate those at $w$. Optimizing anew at each vertex can only increase the resulting average. Every initial value at $\pi$ is zero, and no calibrated gain exceeds $C_\pi (P)$. At least one retained vertex therefore attains this cost. The measures from all the retained vertices furnish the required list.\hfill\(\square\)
+
+\begin{thebibliography}{99}
+\small\raggedright
+
+\bibitem{ac}Aaronson, S. and Chen, L. (2016). \href{https://arxiv.org/abs/1612.05903}{Complexity-theoretic foundations of quantum supremacy experiments.} arXiv:1612.05903, §6.
+
+\bibitem{alvim}Alvim, M. S., Chatzikokolakis, K., McIver, A., Morgan, C., Palamidessi, C. and Smith, G. (2014). \href{https://doi.org/10.1109/CSF.2014.29}{Additive and multiplicative notions of leakage, and their capacities.} \emph{IEEE Computer Security Foundations Symposium}, 308--322. Definition 7.
+
+\bibitem{beo}Belov, D., Erkhov, A. and Osinenko, P. (2026). \href{https://arxiv.org/abs/2612.33772v1}{How many queries can we save in a direct product?} arXiv:2612.33772v1. Theorems 1, 2 and 10, Lemma 3 and \S9.
+
+\bibitem{ben}Ben-David, S. and Blais, E. (2025). \href{https://doi.org/10.1109/FOCS63196.2025.00038}{Direct product theorems for randomized query complexity.} \emph{IEEE Symposium on Foundations of Computer Science}, 710--733. Lemma 5 in the \href{https://arxiv.org/abs/2512.08268v1}{full version, arXiv:2512.08268v1}.
+
+\bibitem{blackwell}Blackwell, D. (1953). \href{https://doi.org/10.1214/aoms/1177729032}{Equivalent comparisons of experiments.} \emph{Annals of Mathematical Statistics} \textbf{24}, 265--272.
+
+\bibitem{bz21}Bloedel, A. W. and Zhong, W. (2021). \href{https://gtcenter.org/wp-content/uploads/2022/03/Bloedel_Zhong_StonyBrook22.pdf}{The cost of optimally acquired information.} Draft of June 24, p. 23, note 34.
+
+\bibitem{bz}Bloedel, A. W. and Zhong, W. (2025). \href{https://arxiv.org/abs/2511.05466v1}{The cost of optimally acquired information.} arXiv:2511.05466v1. Equation E-MLR and Appendix B.5, Theorem 1--E.
+
+\bibitem{bord}Bordoli, D. and Iijima, R. (2025). \href{https://arxiv.org/abs/2509.00229v1}{Convex cost of information via statistical divergence.} arXiv:2509.00229v1. §3.4, equation (6).
+
+\bibitem{cicalese}Cicalese, F., Laber, E. and Saettler, A. M. (2014). \href{https://proceedings.mlr.press/v32/cicalese14.html}{Diagnosis determination: decision trees optimizing simultaneously worst and expected testing cost.} \emph{Proceedings of Machine Learning Research} \textbf{32}(1), 414--422. §5.
+
+\bibitem{oliveira}de Oliveira, H., Denti, T., Mihm, M. and Ozbek, K. (2017). \href{https://doi.org/10.3982/TE2302}{Rationally inattentive preferences and hidden information costs.} \emph{Theoretical Economics} \textbf{12}, 621--654. Theorem 2, equation (2).
+
+\bibitem{degroot}DeGroot, M. H. (1962). \href{https://doi.org/10.1214/aoms/1177704567}{Uncertainty, information, and sequential experiments.} \emph{Annals of Mathematical Statistics} \textbf{33}, 404--419. §2 and Theorem 4.3.
+
+\bibitem{drucker}Drucker, A. (2012). \href{https://doi.org/10.1007/s00037-012-0043-7}{Improved direct product theorems for randomized query complexity.} \emph{Computational Complexity} \textbf{21}, 197--244. Lemma 3.2 in \href{https://arxiv.org/abs/1005.0644v2}{arXiv:1005.0644v2} (2014).
+
+\bibitem{gd}Grünwald, P. D. and Dawid, A. P. (2004). \href{https://arxiv.org/abs/math/0410076}{Game theory, maximum entropy, minimum discrepancy and robust Bayesian decision theory.} \emph{Annals of Statistics} \textbf{32}, 1367--1433. §9, equations (122)--(126).
+
+\bibitem{liliu}Li, Z. and Liu, T. (2026). \href{https://arxiv.org/abs/2608.19897v3}{Ranking experiments under sequential sampling.} arXiv:2608.19897v3. §6.1 and Theorem 3.
+
+\bibitem{lb}Lipka-Bartosik, P., Chubb, C. T., Renes, J. M., Tomamichel, M. and Korzekwa, K. (2024). \href{https://arxiv.org/abs/2303.05524v3}{Quantum dichotomies and coherent thermodynamics beyond first-order asymptotics.} arXiv:2303.05524v3, Lemma 1.
+
+\bibitem{lip}Lipnowski, E. and Ravid, D. (2023). \href{https://elliotlipnowski.com/wp-content/uploads/PCIC.pdf}{Predicting choice from information costs.} Manuscript of August 11, Example 6.
+
+\bibitem{makur20}Makur, A. (2020). \href{https://arxiv.org/abs/2007.07507v1}{Coding theorems for noisy permutation channels.} arXiv:2007.07507v1. Lemma 6.
+
+\bibitem{makur}Makur, A. and Singh, J. (2023). \href{https://japneet644.github.io/files/DoeblinCoef.pdf}{On properties of Doeblin coefficients.} \emph{IEEE International Symposium on Information Theory}, 72--77. Theorem 2.
+
+\bibitem{mi}Müller-Itten, M., Armenter, R. and Stangebye, Z. R. (2023). \href{https://www.philadelphiafed.org/-/media/frbp/assets/working-papers/2021/wp21-29.pdf}{Rational inattention via ignorance equivalence.} Federal Reserve Bank of Philadelphia Working Paper 21-29, revised February 2023. Theorem 2 and Corollary 6.
+
+\bibitem{ob}Oufkir, A. and Berta, M. (2026). \href{https://arxiv.org/abs/2610.41858}{Channel dichotomies.} arXiv:2610.41858, Theorem 1.1.
+
+\bibitem{ouf}Oufkir, A., Cao, M. X., Cheng, H.-C. and Berta, M. (2024). \href{https://arxiv.org/abs/2410.07051v1}{Exponents for shared randomness-assisted channel simulation.} arXiv:2410.07051v1. Equations (1)--(2).
+
+\bibitem{ouimet}Ouimet, F. (2021). \href{https://arxiv.org/abs/2001.08512v4}{A precise local limit theorem for the multinomial distribution and some applications.} arXiv:2001.08512v4, Lemma 3.1.
+
+\bibitem{pz}Peng, S. and Zhou, Q. (2019). \href{https://arxiv.org/abs/1909.03530}{A hypothesis-testing perspective on the G-normal distribution theory.} arXiv:1909.03530, Theorem 2.
+
+\bibitem{suruga}Suruga, D. (2025). \href{https://arxiv.org/abs/2408.15570v2}{Direct sum theorems beyond query complexity.} arXiv:2408.15570v2, §4.1. Conference version, \href{https://doi.org/10.1109/ISIT63088.2025.11195428}{A unified approach and solutions for $n$-task problems}, \emph{IEEE International Symposium on Information Theory}, 1--6.
+
+\bibitem{suruga26}Suruga, D. (2026). \href{https://arxiv.org/abs/2608.04152v1}{Zero-error expectation equals amortized query complexity.} arXiv:2608.04152v1. Theorem 1, equations (4) and (6).
+
+\bibitem{archive}Zen Independent Inference Research Group (2026). \href{https://github.com/EvanZhu0721/a-mathematical-theory-of-generation/tree/21f33fdcd496fadf4b5a25bca5bf0f33ab16d78f}{GitHub repository, snapshot 21f33fd.} \newline \href{https://github.com/EvanZhu0721/a-mathematical-theory-of-generation}{github.com/EvanZhu0721/a-mathematical-theory-of-generation}\newline \href{https://github.com/EvanZhu0721/a-mathematical-theory-of-generation/blob/21f33fdcd496fadf4b5a25bca5bf0f33ab16d78f/monograph/sample.pdf}{\emph{The Information Cost of Exact Sampling}, introduction and sample chapter.}\newline \href{https://github.com/EvanZhu0721/a-mathematical-theory-of-generation/blob/21f33fdcd496fadf4b5a25bca5bf0f33ab16d78f/papers/price-space.pdf}{\emph{Which functions are exact sampling prices?}}\newline \href{https://github.com/EvanZhu0721/a-mathematical-theory-of-generation/blob/21f33fdcd496fadf4b5a25bca5bf0f33ab16d78f/papers/shared-inputs.pdf}{\emph{Common mass for sequences with a shared input.}}
+
+\bibitem{calculus}Zhu, Y. \emph{The Calculus of Exact Generation.} Companion preprint.
+\end{thebibliography}
+\end{document}
